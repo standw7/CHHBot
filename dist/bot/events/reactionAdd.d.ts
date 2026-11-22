@@ -25,7 +25,7 @@ export interface FollowupIds {
 }
 /**
  * Send the follow-up messages that sit under a HoF / Tomato Town card:
- *   - the inducted message's own links (+ Instagram captions) and video files. When a reply
+ *   - the inducted message's own links and video files. When a reply
  *     follow-up is coming too, it is labelled `-# 🔥 <author>'s post` to tell them apart.
  *   - if the replied-to message had links: `-# ↩ Replying to <author>` + those links.
  * Shared by HoF inductions, the HoF rebuild command, and Tomato Town.

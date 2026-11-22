@@ -16,7 +16,6 @@ Object.defineProperty(exports, "HOF_EMOJIS", { enumerable: true, get: function (
 const follows_js_1 = require("../../services/follows.js");
 const hofLinks_js_1 = require("../../services/hofLinks.js");
 Object.defineProperty(exports, "isTomatoEmoji", { enumerable: true, get: function () { return hofLinks_js_1.isTomatoEmoji; } });
-const socialCaption_js_1 = require("../../services/socialCaption.js");
 const pino_1 = __importDefault(require("pino"));
 const logger = (0, pino_1.default)({ name: 'hall-of-fame' });
 // Nothing the bot posts on the boards should ever ping anyone
@@ -131,7 +130,7 @@ async function buildHofPost(message, guildId, channelId, messageId) {
 }
 /**
  * Send the follow-up messages that sit under a HoF / Tomato Town card:
- *   - the inducted message's own links (+ Instagram captions) and video files. When a reply
+ *   - the inducted message's own links and video files. When a reply
  *     follow-up is coming too, it is labelled `-# 🔥 <author>'s post` to tell them apart.
  *   - if the replied-to message had links: `-# ↩ Replying to <author>` + those links.
  * Shared by HoF inductions, the HoF rebuild command, and Tomato Town.
@@ -141,15 +140,11 @@ async function sendBoardFollowups(tc, post, emoji) {
     const allLinks = [...post.embedLinks, ...post.replyLinks];
     if (allLinks.length === 0 && post.files.length === 0)
         return ids;
-    // Instagram's embed hides its caption, so fetch it ourselves (in parallel, never throws)
-    const captions = new Map();
-    await Promise.all(allLinks.filter(socialCaption_js_1.isInstagramLink).map(async (url) => {
-        captions.set(url, await (0, socialCaption_js_1.fetchInstagramCaption)(url));
-    }));
-    const withCaptions = (urls) => urls.map(url => ({ url, caption: captions.get(url) ?? null }));
+    // The fix-domain embeds show Instagram captions themselves, so links go out bare
+    const asLinks = (urls) => urls.map(url => ({ url }));
     if (post.embedLinks.length > 0 || post.files.length > 0) {
         const label = post.replyLinks.length > 0 ? `-# ${emoji} ${(0, discord_js_1.escapeMarkdown)(post.authorName)}'s post` : null;
-        const content = post.embedLinks.length > 0 || label ? (0, hofLinks_js_1.buildFollowupContent)(label, withCaptions(post.embedLinks)) : '';
+        const content = post.embedLinks.length > 0 || label ? (0, hofLinks_js_1.buildFollowupContent)(label, asLinks(post.embedLinks)) : '';
         const followup = await tc.send({ content: content || undefined, files: post.files, allowedMentions: NO_PINGS });
         ids.followupId = followup.id;
     }
@@ -157,7 +152,7 @@ async function sendBoardFollowups(tc, post, emoji) {
         try {
             const label = `-# ↩ Replying to ${(0, discord_js_1.escapeMarkdown)(post.replyAuthorName ?? 'Unknown')}`;
             const replyFollowup = await tc.send({
-                content: (0, hofLinks_js_1.buildFollowupContent)(label, withCaptions(post.replyLinks)),
+                content: (0, hofLinks_js_1.buildFollowupContent)(label, asLinks(post.replyLinks)),
                 allowedMentions: NO_PINGS,
             });
             ids.replyFollowupId = replyFollowup.id;

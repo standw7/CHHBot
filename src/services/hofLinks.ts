@@ -10,9 +10,14 @@ export const SOCIAL_LINK_PATTERNS: { re: RegExp; toEmbedUrl: (match: RegExpExecA
     toEmbedUrl: (m) => `https://fxtwitter.com/${m[3]}`,
   },
   {
-    // Instagram (all variants) — group 3 = p|reel|reels, group 4 = post id
-    re: /https?:\/\/(www\.)?(instagram\.com|ddinstagram\.com|vxinstagram\.com)\/(p|reel|reels)\/([\w-]+\S*)/gi,
-    toEmbedUrl: (m) => `https://vxinstagram.com/${m[3]}/${m[4]}`,
+    // Instagram (all variants) — group 3 = p|reel|reels|tv, group 4 = post id.
+    // Tested in Discord 2026-11-22: vxinstagram reels now 404 (no embed) but its photo posts
+    // embed every image + caption; eeinstagram (InstaFix) embeds reels as video + caption but
+    // photo posts with no image. So reels → eeinstagram, photo posts → vxinstagram.
+    re: /https?:\/\/(www\.)?(instagram\.com|ddinstagram\.com|vxinstagram\.com|eeinstagram\.com|uuinstagram\.com|kkinstagram\.com)\/(p|reel|reels|tv)\/([\w-]+\S*)/gi,
+    toEmbedUrl: (m) => m[3].toLowerCase() === 'p'
+      ? `https://vxinstagram.com/p/${m[4]}`
+      : `https://eeinstagram.com/reel/${m[4]}`,
   },
   {
     // TikTok (all variants) — group 3 = path after domain

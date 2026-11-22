@@ -1,23 +1,22 @@
 import { Client, Message } from 'discord.js';
 import { getGuildConfig } from '../../db/queries.js';
-import { buildFollowupContent } from '../../services/hofLinks.js';
-import { fetchInstagramCaption } from '../../services/socialCaption.js';
+import { buildFollowupContent, rewriteSocialLink } from '../../services/hofLinks.js';
 import pino from 'pino';
 
 const logger = pino({ name: 'link-fixer' });
 
 // Patterns and their replacements for better Discord embeds
 // Only matches original domains (not already-fixed ones)
-const LINK_REPLACEMENTS: { pattern: RegExp; replace: string; label: string }[] = [
+const LINK_REPLACEMENTS: { pattern: RegExp; replace: string | ((url: string) => string); label: string }[] = [
   {
     pattern: /https?:\/\/(www\.)?(x\.com|twitter\.com)\/([\w/]+\/status\/\d+\S*)/gi,
     replace: 'https://fxtwitter.com/$3',
     label: 'Twitter/X',
   },
   {
-    pattern: /https?:\/\/(www\.)?instagram\.com\/(p|reel|reels)\/([\w-]+\S*)/gi,
-    // ddinstagram.com is dead (no longer resolves); vxinstagram verified 2026-11-17
-    replace: 'https://vxinstagram.com/$2/$3',
+    pattern: /https?:\/\/(www\.)?instagram\.com\/(p|reel|reels|tv)\/([\w-]+\S*)/gi,
+    // Reels and photo posts need different fix domains; see SOCIAL_LINK_PATTERNS in hofLinks.ts
+    replace: rewriteSocialLink,
     label: 'Instagram',
   },
   // vxtiktok.com no longer serves video embeds; tnktok (fxTikTok) verified 2026-11-17
@@ -48,7 +47,9 @@ export function registerLinkFixer(client: Client): void {
       pattern.lastIndex = 0;
       let match;
       while ((match = pattern.exec(message.content)) !== null) {
-        const fixed = match[0].replace(new RegExp(pattern.source, 'i'), replace);
+        const fixed = typeof replace === 'function'
+          ? replace(match[0])
+          : match[0].replace(new RegExp(pattern.source, 'i'), replace);
         fixedLinks.push({ url: fixed, label });
       }
     }
@@ -65,15 +66,10 @@ export function registerLinkFixer(client: Client): void {
         }
       }
 
-      // vxinstagram's player-card embed hides the caption, so post it under the link ourselves.
-      // (Twitter/TikTok embeds already show their text.)
-      const links = await Promise.all(fixedLinks.map(async ({ url, label }) => ({
-        url,
-        caption: label === 'Instagram' ? await fetchInstagramCaption(url) : null,
-      })));
-
+      // Every fix domain's embed now shows the post text (Instagram's caption included),
+      // so just the links.
       await message.reply({
-        content: buildFollowupContent(null, links),
+        content: buildFollowupContent(null, fixedLinks.map(({ url }) => ({ url }))),
         allowedMentions: { parse: [], repliedUser: false },
       });
     } catch (error) {

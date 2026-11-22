@@ -10,8 +10,12 @@ describe('rewriteSocialLink', () => {
     assert.equal(rewriteSocialLink('https://x.com/user/status/123?s=20'), 'https://fxtwitter.com/user/status/123?s=20');
     assert.equal(rewriteSocialLink('https://vxtwitter.com/user/status/9'), 'https://fxtwitter.com/user/status/9');
   });
-  test('instagram → vxinstagram (drops query/trailing path)', () => {
-    assert.equal(rewriteSocialLink('https://www.instagram.com/reel/AbC-1/?igsh=xyz'), 'https://vxinstagram.com/reel/AbC-1/?igsh=xyz');
+  test('instagram: reels → eeinstagram, photo posts → vxinstagram (query kept)', () => {
+    assert.equal(rewriteSocialLink('https://www.instagram.com/reel/AbC-1/?igsh=xyz'), 'https://eeinstagram.com/reel/AbC-1/?igsh=xyz');
+    assert.equal(rewriteSocialLink('https://instagram.com/reels/AbC-1/'), 'https://eeinstagram.com/reel/AbC-1/');
+    assert.equal(rewriteSocialLink('https://vxinstagram.com/reel/AbC-1/'), 'https://eeinstagram.com/reel/AbC-1/');
+    assert.equal(rewriteSocialLink('https://www.instagram.com/p/Xy_9/?img_index=2'), 'https://vxinstagram.com/p/Xy_9/?img_index=2');
+    assert.equal(rewriteSocialLink('https://ddinstagram.com/p/Xy_9/'), 'https://vxinstagram.com/p/Xy_9/');
   });
   test('tiktok → tnktok, keeping vm.', () => {
     assert.equal(rewriteSocialLink('https://vm.tiktok.com/ZMabc/'), 'https://vm.tnktok.com/ZMabc/');

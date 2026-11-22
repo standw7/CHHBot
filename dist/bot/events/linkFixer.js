@@ -6,7 +6,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.registerLinkFixer = registerLinkFixer;
 const queries_js_1 = require("../../db/queries.js");
 const hofLinks_js_1 = require("../../services/hofLinks.js");
-const socialCaption_js_1 = require("../../services/socialCaption.js");
 const pino_1 = __importDefault(require("pino"));
 const logger = (0, pino_1.default)({ name: 'link-fixer' });
 // Patterns and their replacements for better Discord embeds
@@ -18,9 +17,9 @@ const LINK_REPLACEMENTS = [
         label: 'Twitter/X',
     },
     {
-        pattern: /https?:\/\/(www\.)?instagram\.com\/(p|reel|reels)\/([\w-]+\S*)/gi,
-        // ddinstagram.com is dead (no longer resolves); vxinstagram verified 2026-11-17
-        replace: 'https://vxinstagram.com/$2/$3',
+        pattern: /https?:\/\/(www\.)?instagram\.com\/(p|reel|reels|tv)\/([\w-]+\S*)/gi,
+        // Reels and photo posts need different fix domains; see SOCIAL_LINK_PATTERNS in hofLinks.ts
+        replace: hofLinks_js_1.rewriteSocialLink,
         label: 'Instagram',
     },
     // vxtiktok.com no longer serves video embeds; tnktok (fxTikTok) verified 2026-11-17
@@ -50,7 +49,9 @@ function registerLinkFixer(client) {
             pattern.lastIndex = 0;
             let match;
             while ((match = pattern.exec(message.content)) !== null) {
-                const fixed = match[0].replace(new RegExp(pattern.source, 'i'), replace);
+                const fixed = typeof replace === 'function'
+                    ? replace(match[0])
+                    : match[0].replace(new RegExp(pattern.source, 'i'), replace);
                 fixedLinks.push({ url: fixed, label });
             }
         }
@@ -66,14 +67,10 @@ function registerLinkFixer(client) {
                     // May lack permission, that's fine
                 }
             }
-            // vxinstagram's player-card embed hides the caption, so post it under the link ourselves.
-            // (Twitter/TikTok embeds already show their text.)
-            const links = await Promise.all(fixedLinks.map(async ({ url, label }) => ({
-                url,
-                caption: label === 'Instagram' ? await (0, socialCaption_js_1.fetchInstagramCaption)(url) : null,
-            })));
+            // Every fix domain's embed now shows the post text (Instagram's caption included),
+            // so just the links.
             await message.reply({
-                content: (0, hofLinks_js_1.buildFollowupContent)(null, links),
+                content: (0, hofLinks_js_1.buildFollowupContent)(null, fixedLinks.map(({ url }) => ({ url }))),
                 allowedMentions: { parse: [], repliedUser: false },
             });
         }

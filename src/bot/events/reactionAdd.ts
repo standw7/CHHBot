@@ -14,7 +14,6 @@ import {
   type MessageSummaryInput,
   type SummaryAttachment,
 } from '../../services/hofLinks.js';
-import { fetchInstagramCaption, isInstagramLink } from '../../services/socialCaption.js';
 import pino from 'pino';
 
 const logger = pino({ name: 'hall-of-fame' });
@@ -177,7 +176,7 @@ export interface FollowupIds {
 
 /**
  * Send the follow-up messages that sit under a HoF / Tomato Town card:
- *   - the inducted message's own links (+ Instagram captions) and video files. When a reply
+ *   - the inducted message's own links and video files. When a reply
  *     follow-up is coming too, it is labelled `-# 🔥 <author>'s post` to tell them apart.
  *   - if the replied-to message had links: `-# ↩ Replying to <author>` + those links.
  * Shared by HoF inductions, the HoF rebuild command, and Tomato Town.
@@ -187,16 +186,12 @@ export async function sendBoardFollowups(tc: TextChannel, post: HofPostData, emo
   const allLinks = [...post.embedLinks, ...post.replyLinks];
   if (allLinks.length === 0 && post.files.length === 0) return ids;
 
-  // Instagram's embed hides its caption, so fetch it ourselves (in parallel, never throws)
-  const captions = new Map<string, string | null>();
-  await Promise.all(allLinks.filter(isInstagramLink).map(async url => {
-    captions.set(url, await fetchInstagramCaption(url));
-  }));
-  const withCaptions = (urls: string[]) => urls.map(url => ({ url, caption: captions.get(url) ?? null }));
+  // The fix-domain embeds show Instagram captions themselves, so links go out bare
+  const asLinks = (urls: string[]) => urls.map(url => ({ url }));
 
   if (post.embedLinks.length > 0 || post.files.length > 0) {
     const label = post.replyLinks.length > 0 ? `-# ${emoji} ${escapeMarkdown(post.authorName)}'s post` : null;
-    const content = post.embedLinks.length > 0 || label ? buildFollowupContent(label, withCaptions(post.embedLinks)) : '';
+    const content = post.embedLinks.length > 0 || label ? buildFollowupContent(label, asLinks(post.embedLinks)) : '';
     const followup = await tc.send({ content: content || undefined, files: post.files, allowedMentions: NO_PINGS });
     ids.followupId = followup.id;
   }
@@ -205,7 +200,7 @@ export async function sendBoardFollowups(tc: TextChannel, post: HofPostData, emo
     try {
       const label = `-# ↩ Replying to ${escapeMarkdown(post.replyAuthorName ?? 'Unknown')}`;
       const replyFollowup = await tc.send({
-        content: buildFollowupContent(label, withCaptions(post.replyLinks)),
+        content: buildFollowupContent(label, asLinks(post.replyLinks)),
         allowedMentions: NO_PINGS,
       });
       ids.replyFollowupId = replyFollowup.id;
