@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.data = void 0;
 exports.autocomplete = autocomplete;
 exports.execute = execute;
+exports.playGif = playGif;
 const discord_js_1 = require("discord.js");
 const queries_js_1 = require("../../db/queries.js");
 const gifLog_js_1 = require("../../services/gifLog.js");
@@ -67,7 +68,10 @@ async function execute(interaction) {
     }
 }
 async function handlePlay(interaction, guildId) {
-    const key = (0, media_js_1.normalizeGifKey)(interaction.options.getString('name', true));
+    await playGif(interaction, guildId, (0, media_js_1.normalizeGifKey)(interaction.options.getString('name', true)));
+}
+/** Post a gif for `key`; shared by `/gif play name:<key>` and the per-key `/<key>` commands. */
+async function playGif(interaction, guildId, key) {
     const userId = interaction.user.id;
     // Check cooldown
     const cooldownKey = `${userId}-${key}`;

@@ -16,6 +16,7 @@ import * as nextCmd from './commands/next.js';
 import * as watchCmd from './commands/watch.js';
 import * as replayCmd from './commands/replay.js';
 import * as gifCmd from './commands/gif.js';
+import * as gCmd from './commands/g.js';
 import * as configCmd from './commands/config.js';
 import * as statsCmd from './commands/stats.js';
 import { prefixSlashCommands } from './commands/prefixCommands.js';
@@ -33,6 +34,7 @@ const commands: Command[] = [
   watchCmd as Command,
   replayCmd as Command,
   gifCmd as unknown as Command,
+  gCmd as unknown as Command,
   configCmd as unknown as Command,
   statsCmd as Command,
   // Slash versions of the `!` commands (same handlers)

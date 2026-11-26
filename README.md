@@ -107,7 +107,7 @@ After inviting Tusky, you need to tell it which channels to use. Run these slash
 
 Tusky supports both slash commands (`/command`) and prefix commands (`!command`). Prefix commands are enabled by default -- if you only want slash commands, set `command_mode` to `slash_only`.
 
-Every command works both ways: `!standings west` and `/standings view:west` run the same code. Type `/` in Discord to browse all commands with descriptions. Player names (`/player`, `/follow player`), the players you follow (`/unfollow player`) and gif keys (`/gif play`) autocomplete as you type. Admin-only slash commands (`/feed`, `/hof`, `/ask`, `/sim`, `/toi`, `/meter`, `/hsc`) are hidden from members without Manage Server; `/feed`, `/hof` and `/ask` take the same arguments as their `!` versions in one `args` box. Personal commands (follows, reminders, `/gameday`, `/rewards`) reply only to you.
+Every command works both ways: `!standings west` and `/standings view:west` run the same code. Type `/` in Discord to browse all commands with descriptions. Player names (`/player`, `/follow player`), the players you follow (`/unfollow player`) and gif keys autocomplete as you type. `/g` is the short way to post a gif: pick it, start typing the key, press Enter (same as `/gif play` or `!key`). Admin-only slash commands (`/feed`, `/hof`, `/ask`, `/sim`, `/toi`, `/meter`, `/hsc`) are hidden from members without Manage Server; `/feed`, `/hof` and `/ask` take the same arguments as their `!` versions in one `args` box. Personal commands (follows, reminders, `/gameday`, `/rewards`) reply only to you.
 
 Mistype a `!` command or gif key (`!standigns`, `!gaol`) and Tusky suggests the closest match.
 

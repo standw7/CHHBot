@@ -84,7 +84,11 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
 }
 
 async function handlePlay(interaction: ChatInputCommandInteraction, guildId: string): Promise<void> {
-  const key = normalizeGifKey(interaction.options.getString('name', true));
+  await playGif(interaction, guildId, normalizeGifKey(interaction.options.getString('name', true)));
+}
+
+/** Post a gif for `key`; shared by `/gif play name:<key>` and the per-key `/<key>` commands. */
+export async function playGif(interaction: ChatInputCommandInteraction, guildId: string, key: string): Promise<void> {
   const userId = interaction.user.id;
 
   // Check cooldown

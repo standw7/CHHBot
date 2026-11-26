@@ -44,6 +44,7 @@ const nextCmd = __importStar(require("./commands/next.js"));
 const watchCmd = __importStar(require("./commands/watch.js"));
 const replayCmd = __importStar(require("./commands/replay.js"));
 const gifCmd = __importStar(require("./commands/gif.js"));
+const gCmd = __importStar(require("./commands/g.js"));
 const configCmd = __importStar(require("./commands/config.js"));
 const statsCmd = __importStar(require("./commands/stats.js"));
 const prefixCommands_js_1 = require("./commands/prefixCommands.js");
@@ -53,6 +54,7 @@ const commands = [
     watchCmd,
     replayCmd,
     gifCmd,
+    gCmd,
     configCmd,
     statsCmd,
     // Slash versions of the `!` commands (same handlers)

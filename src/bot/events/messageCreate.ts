@@ -204,7 +204,7 @@ function buildHelpPages(gifKeysText: string): EmbedBuilder[] {
       .setTitle('Tusky Commands — Media & Fun')
       .setColor(0x006847)
       .addFields(
-        { name: 'Media Commands', value: `\`!<key>\` - Post a random gif from a collection (e.g. \`!goal\`)\n\`!<key> <#>\` - Post a specific one by its number in \`!gif list\` (e.g. \`!goal 4\`)\nRegistered keys: ${gifKeysText}`, inline: false },
+        { name: 'Media Commands', value: `\`!<key>\` - Post a random gif from a collection (e.g. \`!goal\`)\n\`!<key> <#>\` - Post a specific one by its number in \`!gif list\` (e.g. \`!goal 4\`)\n\`/g <key>\` - Same thing as a slash command; the key autocompletes as you type\nRegistered keys: ${gifKeysText}`, inline: false },
         { name: 'Hall of Fame', value: 'Messages that get enough 🔥 😂 or 🤣 reactions are automatically posted to the Hall of Fame channel.\nHOF posts include reply context, media, and rendered Twitter links.', inline: false },
         { name: 'Tomato Town', value: 'Messages that get 8 🍅 reactions are reposted to the Tomato Town channel.', inline: false },
         { name: 'Ask Tusky', value: '@mention me with a question about the Mammoth, the NHL, or Clean Hits Hockey (or reply to one of my answers). Next game, standings, last game, player stats, and the newest episode are looked up live.', inline: false },
