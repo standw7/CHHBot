@@ -46,6 +46,7 @@ const replayCmd = __importStar(require("./commands/replay.js"));
 const gifCmd = __importStar(require("./commands/gif.js"));
 const configCmd = __importStar(require("./commands/config.js"));
 const statsCmd = __importStar(require("./commands/stats.js"));
+const prefixCommands_js_1 = require("./commands/prefixCommands.js");
 const logger = (0, pino_1.default)({ name: 'discord-client' });
 const commands = [
     nextCmd,
@@ -54,6 +55,8 @@ const commands = [
     gifCmd,
     configCmd,
     statsCmd,
+    // Slash versions of the `!` commands (same handlers)
+    ...prefixCommands_js_1.prefixSlashCommands,
 ];
 function createClient() {
     const client = new discord_js_1.Client({
@@ -76,6 +79,17 @@ function createClient() {
         commandCollection.set(cmd.data.name, cmd);
     }
     client.on('interactionCreate', async (interaction) => {
+        if (interaction.isAutocomplete()) {
+            const command = commandCollection.get(interaction.commandName);
+            try {
+                await command?.autocomplete?.(interaction);
+            }
+            catch (error) {
+                // Usually the 3s window passing; Discord just shows no suggestions
+                logger.debug({ error, command: interaction.commandName }, 'Autocomplete failed');
+            }
+            return;
+        }
         if (!interaction.isChatInputCommand())
             return;
         const command = commandCollection.get(interaction.commandName);

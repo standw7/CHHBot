@@ -5,6 +5,7 @@ import {
   Partials,
   REST,
   Routes,
+  type AutocompleteInteraction,
   type ChatInputCommandInteraction,
   type SlashCommandBuilder,
 } from 'discord.js';
@@ -17,12 +18,14 @@ import * as replayCmd from './commands/replay.js';
 import * as gifCmd from './commands/gif.js';
 import * as configCmd from './commands/config.js';
 import * as statsCmd from './commands/stats.js';
+import { prefixSlashCommands } from './commands/prefixCommands.js';
 
 const logger = pino({ name: 'discord-client' });
 
 interface Command {
-  data: SlashCommandBuilder;
+  data: Pick<SlashCommandBuilder, 'name' | 'toJSON'>;
   execute: (interaction: ChatInputCommandInteraction) => Promise<void>;
+  autocomplete?: (interaction: AutocompleteInteraction) => Promise<void>;
 }
 
 const commands: Command[] = [
@@ -32,6 +35,8 @@ const commands: Command[] = [
   gifCmd as unknown as Command,
   configCmd as unknown as Command,
   statsCmd as Command,
+  // Slash versions of the `!` commands (same handlers)
+  ...(prefixSlashCommands as Command[]),
 ];
 
 export function createClient(): Client {
@@ -57,6 +62,16 @@ export function createClient(): Client {
   }
 
   client.on('interactionCreate', async interaction => {
+    if (interaction.isAutocomplete()) {
+      const command = commandCollection.get(interaction.commandName);
+      try {
+        await command?.autocomplete?.(interaction);
+      } catch (error) {
+        // Usually the 3s window passing; Discord just shows no suggestions
+        logger.debug({ error, command: interaction.commandName }, 'Autocomplete failed');
+      }
+      return;
+    }
     if (!interaction.isChatInputCommand()) return;
 
     const command = commandCollection.get(interaction.commandName);

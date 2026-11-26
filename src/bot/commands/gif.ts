@@ -1,6 +1,7 @@
 import {
   ChatInputCommandInteraction,
   SlashCommandBuilder,
+  type AutocompleteInteraction,
 } from 'discord.js';
 import { listGifKeys, listGifUrlsForKey } from '../../db/queries.js';
 import { memberGifAccess, logGifAction, CONTRIBUTOR_DENIED } from '../../services/gifLog.js';
@@ -14,14 +15,14 @@ export const data = new SlashCommandBuilder()
     sub
       .setName('play')
       .setDescription('Play a random gif/media for a key')
-      .addStringOption(opt => opt.setName('name').setDescription('The gif key (e.g. goal, yams)').setRequired(true))
+      .addStringOption(opt => opt.setName('name').setDescription('The gif key (e.g. goal, yams)').setRequired(true).setAutocomplete(true))
       .addIntegerOption(opt => opt.setName('number').setDescription('Play a specific one: its number in /gif list').setMinValue(1))
   )
   .addSubcommand(sub =>
     sub
       .setName('add')
       .setDescription('Add media to a key: a link, or attach a file (admins & gif contributors)')
-      .addStringOption(opt => opt.setName('key').setDescription('The gif key').setRequired(true))
+      .addStringOption(opt => opt.setName('key').setDescription('The gif key').setRequired(true).setAutocomplete(true))
       .addStringOption(opt => opt.setName('url').setDescription('The media URL (Tenor/Klipy stay links; files are saved)'))
       .addAttachmentOption(opt => opt.setName('file').setDescription('Or attach an image, gif, video or audio clip (max 10 MB)'))
   )
@@ -29,17 +30,26 @@ export const data = new SlashCommandBuilder()
     sub
       .setName('remove')
       .setDescription('Remove media from a key by its list number or URL (admins & gif contributors)')
-      .addStringOption(opt => opt.setName('key').setDescription('The gif key').setRequired(true))
+      .addStringOption(opt => opt.setName('key').setDescription('The gif key').setRequired(true).setAutocomplete(true))
       .addIntegerOption(opt => opt.setName('number').setDescription('The number shown by /gif list').setMinValue(1))
       .addStringOption(opt => opt.setName('url').setDescription('Or the media URL to remove'))
   )
   .addSubcommand(sub =>
     sub.setName('list').setDescription('List all URLs for a key')
-      .addStringOption(opt => opt.setName('key').setDescription('The gif key').setRequired(true))
+      .addStringOption(opt => opt.setName('key').setDescription('The gif key').setRequired(true).setAutocomplete(true))
   )
   .addSubcommand(sub =>
     sub.setName('keys').setDescription('List all registered gif keys')
   );
+
+/** Suggest registered keys as people type (for `add`, they can still type a new one). */
+export async function autocomplete(interaction: AutocompleteInteraction): Promise<void> {
+  const q = interaction.options.getFocused().toLowerCase().trim();
+  const keys = listGifKeys(interaction.guildId ?? '');
+  const starts = keys.filter(k => k.startsWith(q));
+  const contains = keys.filter(k => !k.startsWith(q) && k.includes(q));
+  await interaction.respond([...starts, ...contains].slice(0, 25).map(k => ({ name: k, value: k })));
+}
 
 // Cooldown tracking: Map<`${userId}-${key}`, timestamp>
 const cooldowns = new Map<string, number>();

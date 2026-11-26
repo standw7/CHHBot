@@ -3,7 +3,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.PREFIX_COMMANDS = void 0;
 exports.registerMessageHandler = registerMessageHandler;
+exports.dispatchPrefixCommand = dispatchPrefixCommand;
 const discord_js_1 = require("discord.js");
 const queries_js_1 = require("../../db/queries.js");
 const parseTime_js_1 = require("../../services/parseTime.js");
@@ -31,87 +33,7 @@ function registerMessageHandler(client) {
         if (!command)
             return;
         try {
-            switch (command) {
-                case 'tusky':
-                case 'help':
-                    await handlePrefixHelp(message);
-                    break;
-                case 'next':
-                    await handlePrefixNext(message);
-                    break;
-                case 'watch':
-                    await handlePrefixWatch(message);
-                    break;
-                case 'replay':
-                    await handlePrefixReplay(message);
-                    break;
-                case 'stats':
-                    await handlePrefixStats(message, args.slice(1));
-                    break;
-                case 'gif':
-                    await handlePrefixGifAdmin(message, args.slice(1));
-                    break;
-                case 'feed':
-                    await handlePrefixFeed(message, args.slice(1));
-                    break;
-                case 'sim':
-                    await handlePrefixSim(message, args.slice(1));
-                    break;
-                case 'gameday':
-                    await handlePrefixGameday(message);
-                    break;
-                case 'rewards':
-                    await handlePrefixRewards(message);
-                    break;
-                case 'follow':
-                    await handlePrefixFollow(message, args.slice(1).join(' '));
-                    break;
-                case 'unfollow':
-                    await handlePrefixUnfollow(message, args.slice(1).join(' '));
-                    break;
-                case 'following':
-                    await handlePrefixFollowing(message);
-                    break;
-                case 'followers':
-                    await handlePrefixFollowers(message);
-                    break;
-                case 'toi':
-                    await handlePrefixToi(message, args[1]);
-                    break;
-                case 'meter':
-                    await handlePrefixMeter(message, args[1]);
-                    break;
-                case 'hsc':
-                    await handlePrefixHsc(message);
-                    break;
-                case 'player':
-                    await handlePrefixPlayer(message, args.slice(1));
-                    break;
-                case 'standings':
-                    await handlePrefixStandings(message, args.slice(1));
-                    break;
-                case 'schedule':
-                    await handlePrefixSchedule(message, args.slice(1));
-                    break;
-                case 'hof':
-                    await handlePrefixHof(message, args.slice(1));
-                    break;
-                case 'remind':
-                    await handlePrefixRemind(message, args.slice(1));
-                    break;
-                case 'reminders':
-                    await handlePrefixReminders(message);
-                    break;
-                case 'ask': {
-                    const { handlePrefixAsk } = await import('../../services/ask/admin.js');
-                    await handlePrefixAsk(message, args.slice(1));
-                    break;
-                }
-                default:
-                    // Check if it's a registered gif key
-                    await handlePrefixGif(message, command, args[1]);
-                    break;
-            }
+            await dispatchPrefixCommand(message, command, args);
         }
         catch (error) {
             logger.error({ error, command }, 'Prefix command error');
@@ -121,6 +43,121 @@ function registerMessageHandler(client) {
             catch { }
             ;
         }
+    });
+}
+/** Every built-in prefix command name, for "did you mean" suggestions. */
+exports.PREFIX_COMMANDS = [
+    'tusky', 'help', 'next', 'watch', 'replay', 'stats', 'gif', 'feed', 'sim', 'gameday', 'rewards',
+    'follow', 'unfollow', 'following', 'followers', 'toi', 'meter', 'hsc', 'player', 'standings',
+    'schedule', 'hof', 'remind', 'reminders', 'ask',
+];
+/**
+ * Run one prefix command. `args[0]` is the command name, like the split message content.
+ * Slash commands call this too (via a Message-shaped adapter), so both share one code path.
+ */
+async function dispatchPrefixCommand(message, command, args) {
+    switch (command) {
+        case 'tusky':
+        case 'help':
+            await handlePrefixHelp(message);
+            break;
+        case 'next':
+            await handlePrefixNext(message);
+            break;
+        case 'watch':
+            await handlePrefixWatch(message);
+            break;
+        case 'replay':
+            await handlePrefixReplay(message);
+            break;
+        case 'stats':
+            await handlePrefixStats(message, args.slice(1));
+            break;
+        case 'gif':
+            await handlePrefixGifAdmin(message, args.slice(1));
+            break;
+        case 'feed':
+            await handlePrefixFeed(message, args.slice(1));
+            break;
+        case 'sim':
+            await handlePrefixSim(message, args.slice(1));
+            break;
+        case 'gameday':
+            await handlePrefixGameday(message);
+            break;
+        case 'rewards':
+            await handlePrefixRewards(message);
+            break;
+        case 'follow':
+            await handlePrefixFollow(message, args.slice(1).join(' '));
+            break;
+        case 'unfollow':
+            await handlePrefixUnfollow(message, args.slice(1).join(' '));
+            break;
+        case 'following':
+            await handlePrefixFollowing(message);
+            break;
+        case 'followers':
+            await handlePrefixFollowers(message);
+            break;
+        case 'toi':
+            await handlePrefixToi(message, args[1]);
+            break;
+        case 'meter':
+            await handlePrefixMeter(message, args[1]);
+            break;
+        case 'hsc':
+            await handlePrefixHsc(message);
+            break;
+        case 'player':
+            await handlePrefixPlayer(message, args.slice(1));
+            break;
+        case 'standings':
+            await handlePrefixStandings(message, args.slice(1));
+            break;
+        case 'schedule':
+            await handlePrefixSchedule(message, args.slice(1));
+            break;
+        case 'hof':
+            await handlePrefixHof(message, args.slice(1));
+            break;
+        case 'remind':
+            await handlePrefixRemind(message, args.slice(1));
+            break;
+        case 'reminders':
+            await handlePrefixReminders(message);
+            break;
+        case 'ask': {
+            const { handlePrefixAsk } = await import('../../services/ask/admin.js');
+            await handlePrefixAsk(message, args.slice(1));
+            break;
+        }
+        default:
+            // Check if it's a registered gif key; otherwise maybe it was a typo
+            if (!(await handlePrefixGif(message, command, args[1]))) {
+                await suggestPrefixCommand(message, command);
+            }
+            break;
+    }
+}
+const suggestCooldowns = new Map();
+const SUGGEST_COOLDOWN_MS = 10_000;
+/** `!standigns` → "Did you mean `!standings`?". Silent when nothing is close (plain chat like `!!`). */
+async function suggestPrefixCommand(message, typed) {
+    const { listGifKeys } = await import('../../db/queries.js');
+    const { suggestCommands } = await import('../../services/commandSuggest.js');
+    const matches = suggestCommands(typed, [...exports.PREFIX_COMMANDS, ...listGifKeys(message.guild.id)]);
+    if (matches.length === 0)
+        return;
+    const last = suggestCooldowns.get(message.author.id);
+    if (last && Date.now() - last < SUGGEST_COOLDOWN_MS)
+        return;
+    suggestCooldowns.set(message.author.id, Date.now());
+    const list = matches.map(m => `\`!${m}\``);
+    const options = list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')} or ${list[list.length - 1]}`;
+    await message.reply({
+        content: `Did you mean ${options}? Type \`/\` to browse every command, or \`!help\` for the full list.`,
+        allowedMentions: { repliedUser: false, parse: [] },
     });
 }
 async function handlePrefixStats(message, args) {
@@ -143,6 +180,7 @@ function buildHelpPages(gifKeysText) {
     pages.push(new discord_js_1.EmbedBuilder()
         .setTitle('Tusky Commands — Game Info & Stats')
         .setColor(0x006847)
+        .setDescription('Every command also works as a slash command: type `/` to browse them, with autocomplete for players and gif keys.')
         .addFields({ name: 'Game Info', value: '`!next` - Next game\n`!watch` - Where to watch\n`!replay` - Latest goal replay\n`!schedule [n]` - Upcoming games (default 7, max 15)', inline: false }, { name: 'Stats', value: '`!stats [category]` - Team stat leaders (top 5)\n`!stats [category] on [date]` - Game-specific leaders\n`!stats help` - List all stat categories', inline: false }, { name: 'Player Lookup', value: '`!player <name>` - Player stats, bio, and last 5 games', inline: false }, { name: 'Standings', value: '`!standings` - Your conference playoff picture\n`!standings league` - Top 16 NHL teams\n`!standings west` / `!standings east` - By conference', inline: false }, { name: 'Notifications', value: '`!gameday` - Toggle gameday ping role\n`!rewards` - Toggle rewards check-in reminders (private #rewards channel)\n`!follow <player>` - DM me when a Utah player scores, assists, or is first star\n`!follow @member` - DM me when their post makes the Hall of Fame\n`!unfollow` / `!following` / `!followers` - Manage follows (`!follow off` to block followers)', inline: false }, { name: 'Reminders', value: '`!remind <time> <message>` — Set a reminder\n`!remind <time> <message> --dm` — Remind via DM\n`!reminders` — List your reminders\n`!remind cancel <id>` — Cancel a reminder', inline: false })
         .setFooter({ text: 'Page 1/3 — Use buttons to navigate' }));
     // Page 2: Media & Fun
@@ -1152,6 +1190,7 @@ async function handlePrefixHof(message, args) {
     }
     await message.reply('Unknown subcommand. Use `!hof help` for usage.');
 }
+/** Returns false when `key` isn't a registered gif key. */
 async function handlePrefixGif(message, key, numberArg) {
     const guildId = message.guild.id;
     const userId = message.author.id;
@@ -1159,14 +1198,14 @@ async function handlePrefixGif(message, key, numberArg) {
     const cooldownKey = `${userId}-${key}`;
     const lastUsed = cooldowns.get(cooldownKey);
     if (lastUsed && Date.now() - lastUsed < COOLDOWN_MS) {
-        return; // Silent cooldown for prefix commands
+        return true; // Silent cooldown for prefix commands
     }
     const { buildMediaMessage, parseListNumber, entryForListNumber } = await import('../../services/media.js');
     const { listGifUrlsForKey } = await import('../../db/queries.js');
     // Same order as `!gif list`, so `!haytin 4` posts the list's #4
     const entries = listGifUrlsForKey(guildId, key);
     if (entries.length === 0) {
-        return; // Silent - unknown key, do nothing per PRD
+        return false; // Unknown key: the caller may suggest a close command
     }
     // `!<key> <#>` picks that entry; anything else after the key is ignored (random pick)
     const number = numberArg ? parseListNumber([numberArg]) : null;
@@ -1175,7 +1214,7 @@ async function handlePrefixGif(message, key, numberArg) {
         const picked = entryForListNumber(entries, number);
         if (!picked) {
             await message.reply(`**${key}** only has ${entries.length} item${entries.length === 1 ? '' : 's'}. Pick 1–${entries.length}.`);
-            return;
+            return true;
         }
         entry = picked;
     }
@@ -1188,6 +1227,7 @@ async function handlePrefixGif(message, key, numberArg) {
             await message.channel.send(entry.url); // e.g. upload rejected after a boost lapsed
         }
     }
+    return true;
 }
 async function handlePrefixGifAdmin(message, args) {
     // !gif add <key> [url:<url>]   (or a file attached, or as a reply to a message with media)
