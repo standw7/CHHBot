@@ -39,6 +39,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.formatStandingsLine = formatStandingsLine;
 exports.formatStarStats = formatStarStats;
 exports.formatStarLine = formatStarLine;
+exports.threeStarsComplete = threeStarsComplete;
 exports.buildThreeStarsCard = buildThreeStarsCard;
 exports.shouldPostToiChart = shouldPostToiChart;
 exports.startPostGameFollowUp = startPostGameFollowUp;
@@ -113,6 +114,10 @@ function formatStarLine(star) {
     const stats = formatStarStats(star);
     return `${'⭐'.repeat(star.star)} ${starName(star)}${team}${stats ? `: ${stats}` : ''}`;
 }
+/** All three stars are out (the NHL publishes them one at a time, 3rd star first). */
+function threeStarsComplete(stars) {
+    return [1, 2, 3].every(n => stars.some(s => s.star === n));
+}
 function buildThreeStarsCard(stars, awayAbbrev, homeAbbrev, guild) {
     const sorted = [...stars].sort((a, b) => a.star - b.star);
     const away = guild ? `${(0, goalCard_js_1.getTeamEmoji)(awayAbbrev, guild)} ${awayAbbrev}` : awayAbbrev;
@@ -132,12 +137,15 @@ function shouldPostToiChart(gameType, hscChartsEnabled) {
 /**
  * Polls once a minute (up to an hour): edits the standings line into the final card
  * once the team's games played increments, and posts the three stars card once the
- * NHL publishes them. Not persisted — a restart drops a pending follow-up.
+ * NHL publishes the first one, editing it as the other two arrive. Not persisted — a restart drops a pending follow-up.
  */
 function startPostGameFollowUp(f) {
     const beforeUs = f.standingsBefore ? findTeam(f.standingsBefore, f.teamCode) : undefined;
     let standingsDone = !f.trackStandings || !f.finalMessage || !beforeUs;
     let starsDone = false;
+    let starsCard = null;
+    let starsShown = 0;
+    let firstStarDmsSent = false;
     const chartsWanted = shouldPostToiChart(f.gameType, (0, queries_js_1.getGuildConfig)(f.guildId)?.hsc_charts_enabled);
     let toiDone = !chartsWanted;
     let meterDone = !chartsWanted;
@@ -146,22 +154,33 @@ function startPostGameFollowUp(f) {
         attempt++;
         try {
             if (!starsDone) {
+                // The NHL publishes the stars one at a time (3rd, then 2nd, then 1st), so post the card
+                // as soon as one shows up and edit it as the rest arrive.
                 const landing = await nhlClient.getLanding(f.gameId);
-                const stars = landing?.summary?.threeStars;
-                if (stars && stars.length > 0) {
-                    starsDone = true;
-                    const channel = await f.client.channels.fetch(f.channelId);
-                    if (channel?.isTextBased()) {
-                        const guild = f.client.guilds.cache.get(f.guildId);
-                        const card = await channel.send({ embeds: [buildThreeStarsCard(stars, f.awayAbbrev, f.homeAbbrev, guild)] });
-                        logger.info({ guildId: f.guildId, gameId: f.gameId }, 'Three stars card posted');
-                        const first = stars.find(s => s.star === 1);
-                        if (first?.playerId) {
-                            const lastName = first.lastName?.default ?? starName(first).replace(/^\S+\.\s+/, '');
-                            await (0, follows_js_1.sendFirstStarDms)(f.client, f.gameId, first.playerId, lastName, formatStarStats(first), f.awayAbbrev, f.homeAbbrev, card.url);
+                const stars = landing?.summary?.threeStars ?? [];
+                if (stars.length > starsShown) {
+                    const guild = f.client.guilds.cache.get(f.guildId);
+                    const embed = buildThreeStarsCard(stars, f.awayAbbrev, f.homeAbbrev, guild);
+                    if (starsCard) {
+                        await starsCard.edit({ embeds: [embed] });
+                        logger.info({ guildId: f.guildId, gameId: f.gameId, stars: stars.length }, 'Three stars card updated');
+                    }
+                    else {
+                        const channel = await f.client.channels.fetch(f.channelId);
+                        if (channel?.isTextBased()) {
+                            starsCard = await channel.send({ embeds: [embed] });
+                            logger.info({ guildId: f.guildId, gameId: f.gameId, stars: stars.length }, 'Three stars card posted');
                         }
                     }
+                    starsShown = stars.length;
                 }
+                const first = stars.find(s => s.star === 1);
+                if (first?.playerId && starsCard && !firstStarDmsSent) {
+                    firstStarDmsSent = true;
+                    const lastName = first.lastName?.default ?? starName(first).replace(/^\S+\.\s+/, '');
+                    await (0, follows_js_1.sendFirstStarDms)(f.client, f.gameId, first.playerId, lastName, formatStarStats(first), f.awayAbbrev, f.homeAbbrev, starsCard.url);
+                }
+                starsDone = threeStarsComplete(stars) && firstStarDmsSent;
             }
             if (!standingsDone && beforeUs && f.finalMessage) {
                 const standings = (await nhlClient.getStandings(true))?.standings;

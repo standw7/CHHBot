@@ -77,6 +77,11 @@ export function formatStarLine(star: ThreeStar): string {
   return `${'⭐'.repeat(star.star)} ${starName(star)}${team}${stats ? `: ${stats}` : ''}`;
 }
 
+/** All three stars are out (the NHL publishes them one at a time, 3rd star first). */
+export function threeStarsComplete(stars: ThreeStar[]): boolean {
+  return [1, 2, 3].every(n => stars.some(s => s.star === n));
+}
+
 export function buildThreeStarsCard(stars: ThreeStar[], awayAbbrev: string, homeAbbrev: string, guild?: Guild): EmbedBuilder {
   const sorted = [...stars].sort((a, b) => a.star - b.star);
   const away = guild ? `${getTeamEmoji(awayAbbrev, guild)} ${awayAbbrev}` : awayAbbrev;
@@ -112,12 +117,15 @@ export function shouldPostToiChart(gameType: number, hscChartsEnabled: number | 
 /**
  * Polls once a minute (up to an hour): edits the standings line into the final card
  * once the team's games played increments, and posts the three stars card once the
- * NHL publishes them. Not persisted — a restart drops a pending follow-up.
+ * NHL publishes the first one, editing it as the other two arrive. Not persisted — a restart drops a pending follow-up.
  */
 export function startPostGameFollowUp(f: PostGameFollowUp): void {
   const beforeUs = f.standingsBefore ? findTeam(f.standingsBefore, f.teamCode) : undefined;
   let standingsDone = !f.trackStandings || !f.finalMessage || !beforeUs;
   let starsDone = false;
+  let starsCard: Message | null = null;
+  let starsShown = 0;
+  let firstStarDmsSent = false;
   const chartsWanted = shouldPostToiChart(f.gameType, getGuildConfig(f.guildId)?.hsc_charts_enabled);
   let toiDone = !chartsWanted;
   let meterDone = !chartsWanted;
@@ -127,23 +135,33 @@ export function startPostGameFollowUp(f: PostGameFollowUp): void {
     attempt++;
     try {
       if (!starsDone) {
+        // The NHL publishes the stars one at a time (3rd, then 2nd, then 1st), so post the card
+        // as soon as one shows up and edit it as the rest arrive.
         const landing = await nhlClient.getLanding(f.gameId);
-        const stars = landing?.summary?.threeStars;
-        if (stars && stars.length > 0) {
-          starsDone = true;
-          const channel = await f.client.channels.fetch(f.channelId);
-          if (channel?.isTextBased()) {
-            const guild = f.client.guilds.cache.get(f.guildId);
-            const card = await (channel as TextChannel).send({ embeds: [buildThreeStarsCard(stars, f.awayAbbrev, f.homeAbbrev, guild)] });
-            logger.info({ guildId: f.guildId, gameId: f.gameId }, 'Three stars card posted');
-
-            const first = stars.find(s => s.star === 1);
-            if (first?.playerId) {
-              const lastName = first.lastName?.default ?? starName(first).replace(/^\S+\.\s+/, '');
-              await sendFirstStarDms(f.client, f.gameId, first.playerId, lastName, formatStarStats(first), f.awayAbbrev, f.homeAbbrev, card.url);
+        const stars = landing?.summary?.threeStars ?? [];
+        if (stars.length > starsShown) {
+          const guild = f.client.guilds.cache.get(f.guildId);
+          const embed = buildThreeStarsCard(stars, f.awayAbbrev, f.homeAbbrev, guild);
+          if (starsCard) {
+            await starsCard.edit({ embeds: [embed] });
+            logger.info({ guildId: f.guildId, gameId: f.gameId, stars: stars.length }, 'Three stars card updated');
+          } else {
+            const channel = await f.client.channels.fetch(f.channelId);
+            if (channel?.isTextBased()) {
+              starsCard = await (channel as TextChannel).send({ embeds: [embed] });
+              logger.info({ guildId: f.guildId, gameId: f.gameId, stars: stars.length }, 'Three stars card posted');
             }
           }
+          starsShown = stars.length;
         }
+
+        const first = stars.find(s => s.star === 1);
+        if (first?.playerId && starsCard && !firstStarDmsSent) {
+          firstStarDmsSent = true;
+          const lastName = first.lastName?.default ?? starName(first).replace(/^\S+\.\s+/, '');
+          await sendFirstStarDms(f.client, f.gameId, first.playerId, lastName, formatStarStats(first), f.awayAbbrev, f.homeAbbrev, starsCard.url);
+        }
+        starsDone = threeStarsComplete(stars) && firstStarDmsSent;
       }
 
       if (!standingsDone && beforeUs && f.finalMessage) {

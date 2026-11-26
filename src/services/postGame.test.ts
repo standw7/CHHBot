@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatStandingsLine, formatStarLine, formatStarStats, buildThreeStarsCard } from './postGame.js';
+import { formatStandingsLine, formatStarLine, formatStarStats, buildThreeStarsCard, threeStarsComplete } from './postGame.js';
 import { shouldPostToiChart } from './postGame.js';
 import type { TeamStanding, ThreeStar } from '../nhl/types.js';
 
@@ -119,4 +119,12 @@ describe('shouldPostToiChart', () => {
     assert.equal(shouldPostToiChart(2, 0), false);
     assert.equal(shouldPostToiChart(2, undefined), false);
   });
+});
+
+test('threeStarsComplete waits for all three (NHL posts the 3rd star first)', () => {
+  const star = (n: number) => ({ star: n, playerId: n }) as never;
+  assert.equal(threeStarsComplete([]), false);
+  assert.equal(threeStarsComplete([star(3)]), false);
+  assert.equal(threeStarsComplete([star(3), star(2)]), false);
+  assert.equal(threeStarsComplete([star(3), star(2), star(1)]), true);
 });
