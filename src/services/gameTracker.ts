@@ -1,11 +1,11 @@
-import { Client, DiscordAPIError, Message, TextChannel } from 'discord.js';
+import { Client, DiscordAPIError, EmbedBuilder, Message, TextChannel } from 'discord.js';
 import pino from 'pino';
 import * as nhlClient from '../nhl/client.js';
 import { getGuildConfig, hasGoalBeenPosted, markGoalPosted, hasFinalBeenPosted, markFinalPosted, hasGameStartBeenPosted, markGameStartPosted } from '../db/queries.js';
 import { buildGoalCard, findReplayUrl } from './goalCard.js';
 import type { GoalCardData } from './goalCard.js';
 import { buildFinalCard } from './finalCard.js';
-import { detectMilestones } from './milestones.js';
+import { detectMilestones, gamesPlayedMilestone, milestonePostLines } from './milestones.js';
 import { goalsSoFarFromPlays } from './pbpGoal.js';
 import { buildShootoutCard, shootoutState } from './shootoutCard.js';
 import { XG_VICTIM } from './xgVictim.js';
@@ -53,6 +53,14 @@ interface TrackerContext {
   // xG-victim (Hayton) shot checks: MoneyPuck is polled at most once a minute, one check at a time.
   xgLastCheck: number;
   xgCheckRunning: boolean;
+  // Primary-team players reaching a games-played milestone tonight (debut, 100th game), loaded
+  // once per game from the dressed roster. Null until loaded.
+  gamesMilestones: GamesMilestones | null;
+}
+
+interface GamesMilestones {
+  gameId: number;
+  players: Map<number, { name: string; lastName: string; label: string }>;
 }
 
 interface ShootoutTracking {
@@ -62,6 +70,9 @@ interface ShootoutTracking {
 }
 
 const trackers = new Map<string, TrackerContext>();
+
+// Gold, same as goal cards with a celebration banner
+const MILESTONE_COLOR = 0xFFD700;
 
 // lastAnnouncedPeriod sentinel: the next poll records the current period without announcing it
 const ADOPT_CURRENT_PERIOD = -1;
@@ -87,6 +98,7 @@ export function startTracker(client: Client, guildId: string): void {
     lastAnnouncedPeriod: 0,
     standingsBefore: null,
     careerCache: new Map(),
+    gamesMilestones: null,
     seasonCache: new Map(),
     leadersBefore: null,
     replayPollTimers: new Set(),
@@ -163,6 +175,7 @@ async function handleIdle(client: Client, ctx: TrackerContext): Promise<void> {
     ctx.currentGame = liveGame;
     ctx.state = 'LIVE';
     ctx.careerCache.clear();
+    ctx.gamesMilestones = null;
     // Joined mid-game (e.g. a restart): adopt the current period on the first poll instead of re-announcing it
     ctx.lastAnnouncedPeriod = ADOPT_CURRENT_PERIOD;
     ctx.standingsBefore = standingsForSeason(await nhlClient.getStandings(true), ctx.currentGame.season);
@@ -209,13 +222,15 @@ async function handlePreGame(client: Client, ctx: TrackerContext): Promise<void>
   if (pbp?.gameState === 'LIVE' || pbp?.gameState === 'CRIT') {
     ctx.state = 'LIVE';
     ctx.careerCache.clear();
+    ctx.gamesMilestones = null;
     ctx.standingsBefore = standingsForSeason(await nhlClient.getStandings(true), ctx.currentGame.season);
     ctx.seasonCache.clear();
     ctx.leadersBefore = ctx.currentGame.gameType === 2 ? await loadLeaderSnapshot() : null;
     logger.info({ guildId: ctx.guildId, gameId: ctx.currentGame.id }, 'Game is now LIVE');
 
     // Post game start notification if not already posted
-    await postGameStartNotification(client, ctx, pbp.homeTeam, pbp.awayTeam);
+    const startPosted = await postGameStartNotification(client, ctx, pbp.homeTeam, pbp.awayTeam);
+    if (startPosted) await postGamesMilestones(client, ctx, pbp);
 
     scheduleNext(client, ctx, 0);
     return;
@@ -402,6 +417,15 @@ async function handleLive(client: Client, ctx: TrackerContext): Promise<void> {
           milestones?.push(await debtPaymentMilestone({ gameId, gameType, season: gameSeason }, goalsTonight));
         }
 
+        // Scorer or assister playing their debut / 100th game tonight: note it on the card
+        if (landingGoal && milestones && isPrimaryTeam && gameType === 2) {
+          const tonight = (await loadGamesMilestones(ctx, pbp))?.players;
+          for (const id of [landingGoal.playerId, ...landingGoal.assists.map(a => a.playerId)]) {
+            const m = tonight?.get(id);
+            if (m) milestones.push({ kind: 'games_played', label: `${m.lastName}'s ${m.label}`, celebrate: true });
+          }
+        }
+
         // NHL top-3 moves (regular season, primary team, snapshot taken at puck drop)
         const leaderAlerts = landingGoal && isPrimaryTeam && gameType === 2 && ctx.leadersBefore
           ? leaderAlertsForGoal({
@@ -435,6 +459,18 @@ async function handleLive(client: Client, ctx: TrackerContext): Promise<void> {
           embeds: [embed],
         });
         logger.info({ guildId: ctx.guildId, eventId }, 'Goal card posted');
+
+        // Milestones also get their own post, so they don't scroll by inside a goal card
+        const milestoneLines = milestonePostLines(milestones ?? []);
+        if (milestoneLines.length > 0) {
+          const embed = new EmbedBuilder()
+            .setTitle('🎉 Milestone!')
+            .setDescription(`${milestoneLines.join('\n')}\n\n[Goal card](${message.url})`)
+            .setColor(MILESTONE_COLOR);
+          if (landingGoal?.headshot) embed.setThumbnail(landingGoal.headshot);
+          await (channel as TextChannel).send({ embeds: [embed] });
+          logger.info({ guildId: ctx.guildId, eventId, milestoneLines }, 'Milestone post sent');
+        }
 
         // If the replay clip isn't ready yet, poll the landing endpoint for it
         // and edit the message in place once it shows up.
@@ -475,7 +511,7 @@ async function getCareerBefore(ctx: TrackerContext, playerId: number, season: nu
     ctx.seasonCache.set(playerId, seasonTotalsFrom(featured?.season === season ? featured.regularSeason?.subSeason : undefined));
     const career = playerStats?.careerTotals?.regularSeason;
     if (career && typeof career.goals === 'number' && typeof career.points === 'number') {
-      const totals = { goals: career.goals, points: career.points, assists: career.assists };
+      const totals = { goals: career.goals, points: career.points, assists: career.assists, gamesPlayed: career.gamesPlayed };
       ctx.careerCache.set(playerId, totals);
       return totals;
     }
@@ -696,21 +732,21 @@ async function postGameStartNotification(
   ctx: TrackerContext,
   homeTeam: { abbrev: string },
   awayTeam: { abbrev: string }
-): Promise<void> {
-  if (!ctx.currentGame) return;
+): Promise<boolean> {
+  if (!ctx.currentGame) return false;
 
   const gameId = ctx.currentGame.id;
 
   // Check if already posted
   if (hasGameStartBeenPosted(ctx.guildId, gameId)) {
     logger.info({ guildId: ctx.guildId, gameId }, 'Game start already posted, skipping');
-    return;
+    return false;
   }
 
   const config = getGuildConfig(ctx.guildId);
   if (!config?.gameday_channel_id) {
     logger.warn({ guildId: ctx.guildId }, 'No gameday channel configured for game start notification');
-    return;
+    return false;
   }
 
   // Mark as posted immediately to prevent duplicates
@@ -720,7 +756,7 @@ async function postGameStartNotification(
     const channel = await client.channels.fetch(config.gameday_channel_id);
     if (!channel || !channel.isTextBased()) {
       logger.error({ channelId: config.gameday_channel_id }, 'Gameday channel not found');
-      return;
+      return false;
     }
 
     const guild = client.guilds.cache.get(ctx.guildId);
@@ -776,8 +812,68 @@ async function postGameStartNotification(
     });
 
     logger.info({ guildId: ctx.guildId, gameId }, 'Game start notification posted');
+    return true;
   } catch (error) {
     logger.error({ error, gameId: ctx.currentGame.id }, 'Failed to post game start notification');
+    return false;
+  }
+}
+
+/**
+ * Primary-team players in tonight's dressed roster who are making their NHL debut or playing
+ * a hundredth game (regular season only). Loaded once per game; it also warms careerCache
+ * for the goal cards. Null until the roster is out (the play-by-play fills it at puck drop).
+ */
+async function loadGamesMilestones(ctx: TrackerContext, pbp: PlayByPlayResponse): Promise<GamesMilestones | null> {
+  const game = ctx.currentGame;
+  if (!game || game.gameType !== 2) return null;
+  if (ctx.gamesMilestones?.gameId === game.id) return ctx.gamesMilestones;
+
+  const teamId = pbp.homeTeam.abbrev === ctx.teamCode ? pbp.homeTeam.id : pbp.awayTeam.id;
+  const dressed = (pbp.rosterSpots ?? []).filter(s => s.teamId === teamId);
+  if (dressed.length === 0) return null;
+
+  const players: GamesMilestones['players'] = new Map();
+  for (const spot of dressed) {
+    let gamesBefore = (await getCareerBefore(ctx, spot.playerId, game.season))?.gamesPlayed;
+    // No regular-season career totals at all: a debut (same rule as the morning milestone
+    // watch). A profile that fails to load is skipped rather than called a debut.
+    if (gamesBefore === undefined) {
+      const profile = await nhlClient.getPlayerStats(spot.playerId).catch(() => null);
+      if (profile && !profile.careerTotals?.regularSeason) gamesBefore = 0;
+    }
+    const label = gamesBefore === undefined ? null : gamesPlayedMilestone(gamesBefore);
+    if (label) {
+      players.set(spot.playerId, {
+        name: `${spot.firstName.default} ${spot.lastName.default}`,
+        lastName: spot.lastName.default,
+        label,
+      });
+    }
+  }
+  ctx.gamesMilestones = { gameId: game.id, players };
+  return ctx.gamesMilestones;
+}
+
+/** At puck drop: "🎉 Milestone night: Josh Doan: 100th NHL game". Nothing if nobody has one. */
+async function postGamesMilestones(client: Client, ctx: TrackerContext, pbp: PlayByPlayResponse): Promise<void> {
+  try {
+    const tonight = await loadGamesMilestones(ctx, pbp);
+    if (!tonight || tonight.players.size === 0) return;
+    const channelId = getGuildConfig(ctx.guildId)?.gameday_channel_id;
+    if (!channelId) return;
+    const channel = await client.channels.fetch(channelId);
+    if (!channel?.isTextBased()) return;
+
+    const lines = [...tonight.players.values()].map(p => `**${p.name}**: ${p.label}`);
+    const embed = new EmbedBuilder()
+      .setTitle('🎉 Milestone night')
+      .setDescription(lines.join('\n'))
+      .setColor(MILESTONE_COLOR);
+    await (channel as TextChannel).send({ embeds: [embed] });
+    logger.info({ guildId: ctx.guildId, gameId: tonight.gameId, lines }, 'Games-played milestones posted');
+  } catch (error) {
+    logger.error({ error, guildId: ctx.guildId }, 'Failed to post games-played milestones');
   }
 }
 

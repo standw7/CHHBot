@@ -4,6 +4,7 @@ export interface CareerTotals {
   goals: number;
   points: number;
   assists?: number;
+  gamesPlayed?: number;
 }
 
 export interface MilestoneInput {
@@ -17,9 +18,10 @@ export interface MilestoneInput {
 }
 
 export interface Milestone {
-  kind: 'hat_trick' | 'four_goal' | 'ot_winner' | 'first_nhl_goal' | 'season_goals' | 'career_goals' | 'career_points' | 'career_assists' | 'debt_payment';
+  kind: 'hat_trick' | 'four_goal' | 'ot_winner' | 'first_nhl_goal' | 'season_goals' | 'career_goals' | 'career_points' | 'career_assists' | 'games_played' | 'debt_payment';
   label: string;
   celebrate: boolean;
+  player?: string; // who reached it, when the label doesn't already name them (for the separate post)
 }
 
 export const SEASON_GOAL_THRESHOLDS = [20, 30, 40, 50, 60, 70];
@@ -79,7 +81,7 @@ export function detectMilestones(input: MilestoneInput): Milestone[] {
   }
 
   if (SEASON_GOAL_THRESHOLDS.includes(goal.goalsToDate)) {
-    milestones.push({ kind: 'season_goals', label: `${goal.goalsToDate}th goal of the season`, celebrate: isPrimaryTeam });
+    milestones.push({ kind: 'season_goals', label: `${goal.goalsToDate}th goal of the season`, celebrate: isPrimaryTeam, player: name });
   }
 
   if (careerBefore) {
@@ -87,13 +89,13 @@ export function detectMilestones(input: MilestoneInput): Milestone[] {
     const careerAfterPoints = careerBefore.points + scorerRealGoals.length + assistsBy(goal.playerId, goalsSoFar);
 
     if (careerAfterGoals === 1) {
-      milestones.push({ kind: 'first_nhl_goal', label: 'FIRST NHL GOAL!', celebrate: isPrimaryTeam });
+      milestones.push({ kind: 'first_nhl_goal', label: 'FIRST NHL GOAL!', celebrate: isPrimaryTeam, player: name });
     } else {
       if (careerAfterGoals % 100 === 0) {
-        milestones.push({ kind: 'career_goals', label: `Career goal #${careerAfterGoals}`, celebrate: isPrimaryTeam });
+        milestones.push({ kind: 'career_goals', label: `Career goal #${careerAfterGoals}`, celebrate: isPrimaryTeam, player: name });
       }
       if (careerAfterPoints % 100 === 0) {
-        milestones.push({ kind: 'career_points', label: `Career point #${careerAfterPoints}`, celebrate: isPrimaryTeam });
+        milestones.push({ kind: 'career_points', label: `Career point #${careerAfterPoints}`, celebrate: isPrimaryTeam, player: name });
       }
     }
   }
@@ -115,4 +117,27 @@ export function detectMilestones(input: MilestoneInput): Milestone[] {
   }
 
   return milestones;
+}
+
+/**
+ * Tonight's games-played milestone for a player with `careerGamesBefore` regular-season
+ * games: their NHL debut, or a hundredth game (100th, 200th, ...). Null otherwise.
+ */
+export function gamesPlayedMilestone(careerGamesBefore: number): string | null {
+  if (careerGamesBefore === 0) return 'NHL debut';
+  const tonight = careerGamesBefore + 1;
+  return tonight % 100 === 0 ? `${tonight}th NHL game` : null;
+}
+
+// Milestones that also get their own post after the goal card. Not the OT winner (the final
+// card covers it), the xG debt joke, or games played (that one posts at puck drop).
+const POSTED_KINDS = new Set<Milestone['kind']>([
+  'hat_trick', 'four_goal', 'first_nhl_goal', 'season_goals', 'career_goals', 'career_points', 'career_assists',
+]);
+
+/** Lines for the separate milestone post, e.g. "Clayton Keller: Career goal #200". */
+export function milestonePostLines(milestones: Milestone[]): string[] {
+  return milestones
+    .filter(m => m.celebrate && POSTED_KINDS.has(m.kind))
+    .map(m => (m.player ? `**${m.player}**: ${m.label}` : m.label));
 }

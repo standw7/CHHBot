@@ -133,7 +133,7 @@ IDLE → (schedule check, game within 24h) → PRE_GAME → (API shows LIVE) →
 ## 4. "If You Need to Change X, Look at Y"
 
 - Daily pre-game / off-day card, phrases, posting hour → `src/services/dailyCard.ts` (`OFF_DAY_PHRASES`, `selectDailyCard`), config columns `daily_card_enabled`/`daily_card_hour`
-- Special goal cards (hat trick, milestones, thresholds) → `src/services/milestones.ts`; styling in `goalCard.ts` (`milestones` in `GoalCardData`); career cache in `gameTracker.ts` `TrackerContext`
+- Special goal cards (hat trick, milestones, thresholds) → `src/services/milestones.ts`; styling in `goalCard.ts` (`milestones` in `GoalCardData`); career cache in `gameTracker.ts` `TrackerContext`. Milestones also get their own post after the card (`milestonePostLines`); debuts and 100th games post at puck drop and tag that player's goal cards (`gamesPlayedMilestone`, `loadGamesMilestones`/`postGamesMilestones` in `gameTracker.ts`)
 - Auto replay link on goal cards → `gameTracker.ts` `pollForReplay` + `goalCard.ts` `findReplayUrl`
 - Daily 5pm check-in reminder → `rewardsReminder.ts` (`dailyCheckInStatus`, `startDailyCheckInService`, `DAILY_CHECKIN_HOUR`); season window + playoffs; table `rewards_daily_posted`; started in `index.ts`
 - Rewards check-in reminders → `src/services/rewardsReminder.ts` (`REWARDS_PING_INTERVAL_MS`, message text, channel perms); called from `gameTracker.ts` `handlePreGame` and `handleLive`; schedule per game in `rewards_schedule` table; `!rewards` toggle in `messageCreate.ts` `handlePrefixRewards()`

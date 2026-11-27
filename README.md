@@ -381,6 +381,8 @@ The card includes:
 
 **Goal emoji:** When your team scores, Tusky uses a custom `:mammothgoal:` emoji (if uploaded to your server). When the opponent scores, it uses the standard 🚨 siren emoji. Upload a custom emoji named `mammothgoal` to your server for this to work.
 
+**Milestones:** Hat tricks, first NHL goals, 20/30/40-goal seasons and hundredth career goals, points, and assists get a gold banner on the goal card **and** a separate 🎉 Milestone! post right after it, linking back to the card. Players making their NHL debut or playing a hundredth game (100th, 200th, ...) get a 🎉 Milestone night post at puck drop, and if they score or assist, their goal card notes it ("Biber's NHL debut"). Season and career marks count regular-season games only.
+
 **Pulled goalie detection:** When a goal is scored with a pulled goalie, the card shows the actual skater situation (e.g., "6v5 Goal" or "5v6 Goal") instead of "Even Strength Goal".
 
 Goals are posted after a configurable delay (default 30 seconds) to protect people watching on a stream delay.

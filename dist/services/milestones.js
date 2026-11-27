@@ -2,6 +2,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SEASON_GOAL_THRESHOLDS = void 0;
 exports.detectMilestones = detectMilestones;
+exports.gamesPlayedMilestone = gamesPlayedMilestone;
+exports.milestonePostLines = milestonePostLines;
 exports.SEASON_GOAL_THRESHOLDS = [20, 30, 40, 50, 60, 70];
 function scorerName(goal) {
     return `${goal.firstName.default} ${goal.lastName.default}`;
@@ -49,20 +51,20 @@ function detectMilestones(input) {
         return milestones;
     }
     if (exports.SEASON_GOAL_THRESHOLDS.includes(goal.goalsToDate)) {
-        milestones.push({ kind: 'season_goals', label: `${goal.goalsToDate}th goal of the season`, celebrate: isPrimaryTeam });
+        milestones.push({ kind: 'season_goals', label: `${goal.goalsToDate}th goal of the season`, celebrate: isPrimaryTeam, player: name });
     }
     if (careerBefore) {
         const careerAfterGoals = careerBefore.goals + scorerRealGoals.length;
         const careerAfterPoints = careerBefore.points + scorerRealGoals.length + assistsBy(goal.playerId, goalsSoFar);
         if (careerAfterGoals === 1) {
-            milestones.push({ kind: 'first_nhl_goal', label: 'FIRST NHL GOAL!', celebrate: isPrimaryTeam });
+            milestones.push({ kind: 'first_nhl_goal', label: 'FIRST NHL GOAL!', celebrate: isPrimaryTeam, player: name });
         }
         else {
             if (careerAfterGoals % 100 === 0) {
-                milestones.push({ kind: 'career_goals', label: `Career goal #${careerAfterGoals}`, celebrate: isPrimaryTeam });
+                milestones.push({ kind: 'career_goals', label: `Career goal #${careerAfterGoals}`, celebrate: isPrimaryTeam, player: name });
             }
             if (careerAfterPoints % 100 === 0) {
-                milestones.push({ kind: 'career_points', label: `Career point #${careerAfterPoints}`, celebrate: isPrimaryTeam });
+                milestones.push({ kind: 'career_points', label: `Career point #${careerAfterPoints}`, celebrate: isPrimaryTeam, player: name });
             }
         }
     }
@@ -83,5 +85,26 @@ function detectMilestones(input) {
         }
     }
     return milestones;
+}
+/**
+ * Tonight's games-played milestone for a player with `careerGamesBefore` regular-season
+ * games: their NHL debut, or a hundredth game (100th, 200th, ...). Null otherwise.
+ */
+function gamesPlayedMilestone(careerGamesBefore) {
+    if (careerGamesBefore === 0)
+        return 'NHL debut';
+    const tonight = careerGamesBefore + 1;
+    return tonight % 100 === 0 ? `${tonight}th NHL game` : null;
+}
+// Milestones that also get their own post after the goal card. Not the OT winner (the final
+// card covers it), the xG debt joke, or games played (that one posts at puck drop).
+const POSTED_KINDS = new Set([
+    'hat_trick', 'four_goal', 'first_nhl_goal', 'season_goals', 'career_goals', 'career_points', 'career_assists',
+]);
+/** Lines for the separate milestone post, e.g. "Clayton Keller: Career goal #200". */
+function milestonePostLines(milestones) {
+    return milestones
+        .filter(m => m.celebrate && POSTED_KINDS.has(m.kind))
+        .map(m => (m.player ? `**${m.player}**: ${m.label}` : m.label));
 }
 //# sourceMappingURL=milestones.js.map

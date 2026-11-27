@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { detectMilestones } from './milestones.js';
+import { detectMilestones, gamesPlayedMilestone, milestonePostLines } from './milestones.js';
 import type { MilestoneInput } from './milestones.js';
 import type { LandingGoal } from '../nhl/types.js';
 
@@ -380,5 +380,46 @@ describe('detectMilestones - career assists', () => {
     const g = goal({ playerId: 900, eventId: 44, goalsToDate: 2 });
     const milestones = detectMilestones(baseInput({ goal: g, goalsSoFar: [g], gameType: 2, careerBefore: { goals: 10, points: 20, assists: 100 } }));
     assert.equal(milestones.find(m => m.kind === 'career_assists'), undefined);
+  });
+});
+
+describe('gamesPlayedMilestone', () => {
+  test('debut, hundredth games, nothing otherwise', () => {
+    assert.equal(gamesPlayedMilestone(0), 'NHL debut');
+    assert.equal(gamesPlayedMilestone(99), '100th NHL game');
+    assert.equal(gamesPlayedMilestone(499), '500th NHL game');
+    assert.equal(gamesPlayedMilestone(100), null);
+    assert.equal(gamesPlayedMilestone(1), null);
+  });
+});
+
+describe('milestonePostLines', () => {
+  test('names the player when the label does not, keeps labels that already do', () => {
+    const lines = milestonePostLines([
+      { kind: 'career_goals', label: 'Career goal #200', celebrate: true, player: 'Clayton Keller' },
+      { kind: 'hat_trick', label: "🧢🧢🧢 HAT TRICK! Logan Cooley's 3rd of the night", celebrate: true },
+      { kind: 'career_assists', label: 'Sergachev: career assist #300', celebrate: true },
+    ]);
+    assert.deepEqual(lines, [
+      '**Clayton Keller**: Career goal #200',
+      "🧢🧢🧢 HAT TRICK! Logan Cooley's 3rd of the night",
+      'Sergachev: career assist #300',
+    ]);
+  });
+
+  test('skips OT winners, the xG debt banner, games played, and the other team', () => {
+    assert.deepEqual(milestonePostLines([
+      { kind: 'ot_winner', label: 'OT WINNER!', celebrate: true },
+      { kind: 'debt_payment', label: 'Debt payment', celebrate: true },
+      { kind: 'games_played', label: "Doan's 100th NHL game", celebrate: true },
+      { kind: 'hat_trick', label: 'HAT TRICK! Someone Else', celebrate: false },
+    ]), []);
+  });
+
+  test('a first NHL goal gets a post naming the scorer', () => {
+    assert.deepEqual(
+      milestonePostLines([{ kind: 'first_nhl_goal', label: 'FIRST NHL GOAL!', celebrate: true, player: 'Tij Iginla' }]),
+      ['**Tij Iginla**: FIRST NHL GOAL!'],
+    );
   });
 });
