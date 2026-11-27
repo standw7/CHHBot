@@ -16,37 +16,37 @@ exports.STARTER_PRESETS = [
         triggers: ['hi', 'hey', 'hello', 'yo', 'sup', 'howdy', 'hiya', 'gm', 'good morning', 'good afternoon', 'good evening'],
         exactOnly: ['hi', 'hey', 'hello', 'yo', 'sup', 'howdy', 'hiya', 'gm'],
         responses: [
-            'Hello. Ask me something about the Mammoth.',
-            'Hi. I answer hockey questions. That is the whole bit.',
-            'Present. What do you need?',
+            'Yo. Lace em up and ask me something about the Mammoth.',
+            'Hey bud. Hockey questions only, that\'s my whole shift.',
+            'On the ice and ready. Whatcha need?',
         ],
     },
     {
         triggers: ['tusky', 'you there', 'are you there', 'you alive', 'are you alive', 'wake up'],
         exactOnly: ['tusky'],
-        responses: ['You rang?', 'Here.', 'Awake. Mostly.'],
+        responses: ['You rang? I was in the film room.', 'Here. Fresh tape on the twig, let\'s go.', 'Awake. Pregame nap ran a little long.'],
     },
     {
         triggers: ['thanks', 'thank you', 'thx', 'ty', 'tysm', 'thanks for the help', 'appreciate it', 'appreciate you', 'cheers'],
         exactOnly: ['ty', 'thx', 'tysm', 'cheers'],
-        responses: ['Sure.', 'Any time. Within reason.', 'That is what I am here for. That and goal cards.'],
+        responses: ['No problem, bud.', 'Anytime. Giving it 110, like always.', 'That\'s what I\'m here for. That and goal cards.'],
     },
     {
         triggers: ['good bot', 'good tusky', 'nice job', 'well done', 'smart bot', 'best bot', 'good job'],
-        responses: ['I know.', 'Noted. I will put it in my file.', 'Thank you. Please tell the refs.'],
+        responses: ['Appreciate ya, bud.', 'That\'s going on the locker room whiteboard.', 'Thanks. Tell the refs, they never give me the call.'],
     },
     {
         triggers: ['bad bot', 'bad tusky', 'dumb bot', 'stupid bot', 'you suck', 'worst bot', 'useless bot'],
         responses: [
-            'Feedback received. Filed under later.',
-            'Fair. I am a woolly mammoth with a Wi-Fi connection.',
-            'I will raise it with management. Management is also me.',
+            'Big talk from someone who skates on their ankles.',
+            'Bold chirp from someone who still can\'t lift the puck.',
+            'Lotta chirping from the press box. Lace up and come say that on the ice.',
         ],
     },
     {
         triggers: ['who are you', 'what are you', 'who is tusky', 'whos tusky', 'what is tusky', 'whats tusky', 'introduce yourself'],
         responses: [
-            'I am Tusky, this server\'s bot. I post goal cards, track games, and answer Mammoth, hockey, and Clean Hits questions. `!help` has the rest.',
+            'I\'m Tusky, this server\'s bot and a woolly mammoth with soft hands. I post goal cards, track games, and answer Mammoth, hockey, and Clean Hits questions. `!help` has the rest.',
         ],
     },
     {
@@ -56,39 +56,39 @@ exports.STARTER_PRESETS = [
     },
     {
         triggers: ['go mammoth', 'lets go mammoth', 'tusks up', 'go utah', 'lets go utah', 'mammoth time'],
-        responses: ['Tusks up.', 'Tusks up. Hydrate.', 'Go Mammoth. Calmly, but with conviction.'],
+        responses: ['TUSKS UP! 🦣', 'Tusks up! Let\'s get the boys rolling.', 'Go Mammoth! Bang the glass, make some noise.'],
     },
     {
         triggers: ['are we making the playoffs', 'will we make the playoffs', 'are we going to make the playoffs', 'are we gonna make the playoffs', 'are we a playoff team', 'playoffs'],
         exactOnly: ['playoffs'],
         responses: [
-            'I do not predict. I report. `!standings` is the report.',
-            'Too early for me to promise anything. `!standings` shows the current damage.',
+            'One game at a time, bud. `!standings` has the picture.',
+            'Gotta take it one shift at a time. `!standings` shows where we\'re at.',
         ],
     },
     {
         triggers: ['whos the best player', 'who is the best player', 'whos our best player', 'who is our best player', 'best player', 'whos the best player on the team'],
         exactOnly: ['best player'],
-        responses: ['Depends who you ask. `!stats points` has the receipts.', 'I do not do rankings. I do `!stats points`.'],
+        responses: ['Can\'t single anyone out, it\'s a team game. `!stats points` has the receipts though.', 'Every guy in that room matters. But `!stats points` doesn\'t lie.'],
     },
     {
         triggers: ['refs', 'the refs', 'refs suck', 'these refs', 'fire the refs', 'refs are blind', 'ref show', 'terrible call', 'bad call', 'what a call'],
         exactOnly: ['refs'],
         responses: [
-            'I have filed a complaint. It went where they all go.',
-            'The refs have been notified. They did not respond.',
-            'Agreed. Officially, I have no comment.',
+            'Zebras are blind again. Somebody get them new glasses.',
+            'Hey ref, you\'re missing a great game.',
+            'Not getting fined over this one. But yeah. Brutal.',
         ],
     },
     {
         triggers: ['love you', 'i love you', 'ily', 'love you tusky', 'marry me'],
         exactOnly: ['ily'],
-        responses: ['I know.', 'That is nice. I love a clean zone entry.', 'Appreciated. Keep it together during the third period.'],
+        responses: ['Appreciate ya, bud.', 'Love ya too. Almost as much as a clean zone entry.', 'Right back at ya. Now keep it together in the third.'],
     },
     {
         triggers: ['ping'],
         exactOnly: ['ping'],
-        responses: ['Pong.', 'Pong. Still here.'],
+        responses: ['Pong. Tape to tape.', 'Pong. Still out here grinding.'],
     },
     {
         triggers: [
@@ -107,7 +107,7 @@ exports.STARTER_PRESETS = [
             'who hosts clean hits', 'who hosts the podcast', 'who runs clean hits', 'who does clean hits', 'clean hits hosts',
             'who are the hosts', 'who hosts the pod', 'who is on clean hits', 'whos on clean hits', 'who makes clean hits',
         ],
-        responses: ['That would be {crew_role}.', '{crew_role}. Direct complaints accordingly.'],
+        responses: ['That would be {crew_role}.', '{crew_role}. Chirp them, not me.'],
     },
     {
         triggers: ['what is clean hits', 'whats clean hits', 'what is clean hits hockey', 'whats clean hits hockey', 'what is the podcast'],
@@ -118,16 +118,16 @@ exports.STARTER_PRESETS = [
     {
         triggers: ['how are you', 'how are you doing', 'hows it going', 'whats up', 'wassup', 'how you doing', 'hows your day'],
         exactOnly: ['wassup'],
-        responses: ['Fine. Waiting for puck drop.', 'Operational.', 'Same as always. Watching the standings.'],
+        responses: ['Feeling good, legs are fresh. Just waiting on puck drop.', 'Can\'t complain. Well, I can. Ask me about the refs.', 'Grinding. Watching the standings like a hawk.'],
     },
     {
         triggers: ['good night', 'goodnight', 'gn', 'night'],
         exactOnly: ['gn', 'night'],
-        responses: ['Good night. The standings will still be there tomorrow.', 'Night.'],
+        responses: ['Night, bud. Standings will still be there tomorrow.', 'Night. Get your recovery in.'],
     },
     {
         triggers: ['are you a bot', 'are you real', 'are you ai', 'are you an ai', 'are you human', 'are you chatgpt', 'are you sentient'],
-        responses: ['I am a bot. A mammoth-shaped one.', 'Bot. Hockey-specific. No feelings, strong opinions about icing.'],
+        responses: ['Bot, yeah. A mammoth-shaped one with soft hands.', 'Bot. Hockey-specific. No feelings, real strong opinions about icing.'],
     },
     {
         triggers: ['where can i watch', 'where can i watch the game', 'how do i watch the game', 'what channel is the game on', 'what channel', 'where is the game on', 'is the game on tv'],
@@ -135,24 +135,24 @@ exports.STARTER_PRESETS = [
     },
     {
         triggers: ['how old are you', 'when were you born', 'whats your age'],
-        responses: ['Old enough to remember the Utah Hockey Club name.'],
+        responses: ['Old enough to remember the Utah Hockey Club days. Grizzled vet.'],
     },
     {
         triggers: ['whats your favorite team', 'what is your favorite team', 'favorite team', 'who do you root for'],
-        responses: ['The Utah Mammoth. I was built for this.', 'Utah. It is in my contract.'],
+        responses: ['The Utah Mammoth. Bleed the colors, baby.', 'Utah. It\'s in my contract and in my heart.'],
     },
     {
         triggers: ['who made you', 'who built you', 'who created you', 'who coded you', 'who owns you'],
-        responses: ['Someone in this server with a laptop and too much free time. I do not name names.'],
+        responses: ['Someone in this server with a laptop and too much free time. I don\'t rat on teammates.'],
     },
     {
         triggers: ['sorry', 'my bad', 'sorry tusky'],
-        responses: ['It is fine.', 'Forgiven. Probably.'],
+        responses: ['All good, bud. Shake it off.', 'Forgiven. Don\'t let it happen again.'],
     },
     {
         triggers: ['boo', 'booo', 'boooo'],
         exactOnly: ['boo', 'booo', 'boooo'],
-        responses: ['Noted.', 'Boo received.'],
+        responses: ['Boo all you want, I\'m still on the ice.', 'Hear that? That\'s the sound of me living rent free.'],
     },
     {
         triggers: ['remind me', 'set a reminder', 'how do i set a reminder', 'reminder'],
@@ -166,32 +166,32 @@ exports.STARTER_PRESETS = [
     {
         triggers: ['tell me a joke', 'say something funny', 'joke', 'be funny'],
         exactOnly: ['joke'],
-        responses: ['The power play.', 'I am not that kind of bot. Ask me about the standings instead.'],
+        responses: ['Why did the hockey player bring string to the game? To tie the score.', 'Comedy\'s not my role. I\'m a grinder. Ask me about the standings.'],
     },
 ];
 /** Shown when someone mentions Tusky with nothing else. */
-exports.EMPTY_PING_REPLIES = ['You rang? Ask me something about the Mammoth.', 'Yes?', 'Present. Ask away.'];
+exports.EMPTY_PING_REPLIES = ['You rang? Ask me something about the Mammoth, I\'m ready.', 'Yeah? I\'m on the ice.', 'Present. Fire away.'];
 /** Off-topic questions (and everything the LLM tier can't take when it's disabled). */
 exports.DEFLECTIONS = [
-    'I\'m a hockey mammoth. Ask me about hockey.',
+    'I\'m a hockey mammoth, bud. Ask me about hockey.',
     'That\'s outside my rink. Mammoth, NHL, or Clean Hits. Pick one.',
-    'I only know hockey. It\'s a narrow life, but it\'s mine.',
+    'I only know hockey. Eat, sleep, skate, repeat.',
     'Not my department. My department is hockey.',
-    'I\'m going to pass on that one. Ask me about the Mammoth.',
-    'Can\'t help there. I\'m strictly a hockey bot.',
-    'Hard pass. Try me on schedules, standings, or stats.',
+    'I\'m gonna chip that one off the glass. Ask me about the Mammoth.',
+    'Can\'t help there. Strictly a hockey bot, bud.',
+    'Dump and change. Try me on schedules, standings, or stats.',
 ];
 exports.CAPPED_USER_REPLIES = [
-    'I\'m out of thinking for you today. Presets and `!` commands still work.',
-    'That\'s all the thinking I can spare you today. Try again tomorrow.',
+    'I\'m gassed for you today, bud. Presets and `!` commands still work.',
+    'That\'s my ice time with you for today. Back at it tomorrow.',
 ];
 exports.CAPPED_GUILD_REPLIES = [
-    'I\'m out of thinking for today. Try again tomorrow.',
-    'The whole server used up my thinking for today. Back tomorrow.',
+    'I\'m gassed. Done thinking for today, back at it tomorrow.',
+    'The whole server double-shifted me today. Back tomorrow.',
 ];
 exports.ERROR_REPLIES = [
-    'Something broke on my end. Try again in a minute.',
-    'My brain timed out. Try again shortly.',
+    'Broke my twig on that one. Try again in a minute.',
+    'Took a puck to the head. Give me a minute and try again.',
 ];
 function pickRandom(items, rng = Math.random) {
     return items[Math.min(items.length - 1, Math.floor(rng() * items.length))];

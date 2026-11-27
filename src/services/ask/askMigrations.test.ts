@@ -18,33 +18,46 @@ function freshDb(): DatabaseSync {
   return db;
 }
 
-describe('walrus → woolly mammoth preset migration', () => {
-  test('every new string is in the starter set and no old one is', () => {
+describe('seeded preset text migrations (walrus fix, then chirpy voice)', () => {
+  test('every final string is in the starter set and no replaced one is', () => {
     const responses = new Set(STARTER_PRESETS.flatMap(p => p.responses));
+    const olds = new Set(ASK_PRESET_TEXT_FIXES.map(([o]) => o));
     for (const [oldText, newText] of ASK_PRESET_TEXT_FIXES) {
-      assert.match(oldText, /walrus/);
-      assert.doesNotMatch(newText, /walrus/i);
-      assert.ok(responses.has(newText), newText);
-      assert.ok(!responses.has(oldText), oldText);
+      assert.ok(!responses.has(oldText), `still shipped: ${oldText}`);
+      // A new text is either shipped as-is or rewritten again by a later fix
+      assert.ok(responses.has(newText) || olds.has(newText), newText);
     }
+    for (const [, newText] of ASK_PRESET_TEXT_FIXES) assert.doesNotMatch(newText, /walrus/i);
+  });
+
+  test('later fixes never rewrite their own output (so the migration is idempotent)', () => {
+    // A fix whose output is an earlier (or its own) input would rewrite rows again on the next run
+    ASK_PRESET_TEXT_FIXES.forEach(([, newText], i) => {
+      const earlierOlds = ASK_PRESET_TEXT_FIXES.slice(0, i + 1).map(([o]) => o);
+      assert.ok(!earlierOlds.includes(newText), `fix ${i} output is an earlier input: ${newText}`);
+    });
   });
 
   test('rewrites exactly the seeded rows, leaves admin rows alone, and is idempotent', () => {
     const db = freshDb();
     const insert = db.prepare('INSERT INTO ask_presets (guild_id, trigger, response, exact_only, created_by, created_at) VALUES (?, ?, ?, 0, ?, ?)');
-    // Production: 7 triggers × each of the 2 walrus responses = 14 rows
-    for (const [oldText] of ASK_PRESET_TEXT_FIXES) for (let i = 0; i < 7; i++) insert.run('g1', `trigger ${i}`, oldText, null, 'now');
+    insert.run('g1', 'bad bot', 'Fair. I am a walrus with a Wi-Fi connection.', null, 'now'); // never got the walrus fix
+    insert.run('g1', 'you suck', 'Fair. I am a woolly mammoth with a Wi-Fi connection.', null, 'now');
+    insert.run('g1', 'go mammoth', 'Tusks up.', null, 'now');
     insert.run('g1', 'custom', 'I am a walrus and I stand by it.', 'admin', 'now');
-    insert.run('g1', 'other', 'Tusks up.', null, 'now');
+    insert.run('g1', 'custom2', 'Tusks up, but my own way.', 'admin', 'now');
 
-    assert.equal(fixSeededAskPresets(db as unknown as SqlDb), 14);
+    assert.ok(fixSeededAskPresets(db as unknown as SqlDb) >= 3);
     assert.equal(fixSeededAskPresets(db as unknown as SqlDb), 0);
 
-    const rows = db.prepare('SELECT response FROM ask_presets ORDER BY id').all() as { response: string }[];
-    const walrus = rows.filter(r => /walrus/.test(r.response)).map(r => r.response);
-    assert.deepEqual(walrus, ['I am a walrus and I stand by it.']);
-    assert.equal(rows.filter(r => r.response === 'Fair. I am a woolly mammoth with a Wi-Fi connection.').length, 7);
-    assert.equal(rows.filter(r => r.response === 'I am a bot. A mammoth-shaped one.').length, 7);
+    const rows = db.prepare('SELECT trigger, response FROM ask_presets ORDER BY id').all() as { trigger: string; response: string }[];
+    assert.deepEqual(rows.map(r => r.response), [
+      "Bold chirp from someone who still can't lift the puck.",
+      "Bold chirp from someone who still can't lift the puck.",
+      'TUSKS UP! 🦣',
+      'I am a walrus and I stand by it.',
+      'Tusks up, but my own way.',
+    ]);
   });
 
   test('nickname schema creates idempotently with one row per (guild, nickname)', () => {

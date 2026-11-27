@@ -19,7 +19,7 @@ export declare const ANSWER_SCHEMA: {
     readonly properties: {
         readonly on_topic: {
             readonly type: "boolean";
-            readonly description: "True if the question is about the Utah Mammoth, NHL/hockey, or the Clean Hits Hockey podcast.";
+            readonly description: "True if the question is about the Utah Mammoth, NHL/hockey, the Clean Hits Hockey podcast, or Tusky itself (including trash talk aimed at Tusky).";
         };
         readonly answer: {
             readonly type: "string";

@@ -77,13 +77,13 @@ describe('starter set and canned lines', () => {
     }
   });
 
-  test('dry voice: no exclamation marks, no unknown placeholders, no mentions', () => {
+  test('canned voice: no unknown placeholders, no mentions, exclamation marks only in moderation', () => {
     const all = [
       ...STARTER_PRESETS.flatMap(p => p.responses), ...DEFLECTIONS, ...CAPPED_USER_REPLIES,
       ...CAPPED_GUILD_REPLIES, ...ERROR_REPLIES, ...EMPTY_PING_REPLIES,
     ];
     for (const line of all) {
-      assert.ok(!line.replace(/`[^`]*`/g, '').includes('!'), `exclamation in: ${line}`);
+      assert.ok((line.replace(/`[^`]*`/g, '').match(/!/g) ?? []).length <= 1, `more than one exclamation in: ${line}`);
       for (const [, name] of line.matchAll(/\{(\w+)\}/g)) assert.ok(['youtube', 'substack', 'crew_role'].includes(name), name);
       assert.ok(!/<@|@everyone|@here/.test(line), line);
       assert.ok(line.length <= 600, line);
@@ -143,8 +143,21 @@ describe('Tusky is a woolly mammoth', () => {
       ...DEFLECTIONS, ...EMPTY_PING_REPLIES, ...CAPPED_USER_REPLIES, ...CAPPED_GUILD_REPLIES, ...ERROR_REPLIES,
     ];
     for (const line of all) assert.doesNotMatch(line, /walrus/i, line);
-    assert.ok(all.includes('Fair. I am a woolly mammoth with a Wi-Fi connection.'));
-    assert.ok(all.includes('I am a bot. A mammoth-shaped one.'));
-    assert.ok(DEFLECTIONS.includes('I\'m a hockey mammoth. Ask me about hockey.'));
+    assert.ok(all.includes('Bot, yeah. A mammoth-shaped one with soft hands.'));
+    assert.ok(DEFLECTIONS.includes('I\'m a hockey mammoth, bud. Ask me about hockey.'));
+  });
+});
+
+describe('chirps back at insults', () => {
+  test('the insult triggers answer with chirps, not dry deflections', () => {
+    const group = STARTER_PRESETS.find(p => p.triggers.includes('you suck'));
+    assert.ok(group);
+    assert.ok(group.responses.length >= 3);
+    for (const r of group.responses) assert.doesNotMatch(r, /feedback|filed|management/i, r);
+  });
+
+  test('canned chirps stay clean', () => {
+    const all = [...STARTER_PRESETS.flatMap(p => p.responses), ...DEFLECTIONS, ...EMPTY_PING_REPLIES, ...CAPPED_USER_REPLIES, ...CAPPED_GUILD_REPLIES, ...ERROR_REPLIES];
+    for (const line of all) assert.doesNotMatch(line, /\b(fuck|shit|bitch|ass|dick|retard)/i, line);
   });
 });

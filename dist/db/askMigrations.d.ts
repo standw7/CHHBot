@@ -7,9 +7,10 @@ export interface SqlDb {
     };
 }
 /**
- * Starter preset responses that shipped calling Tusky a walrus (Tusky is a woolly mammoth,
- * the team mascot). Old text → new text, frozen here: these are the exact strings seeded
- * into ask_presets, so rows an admin added or edited are never touched.
+ * Rewrites of seeded starter preset responses, applied in order: first the ones that called
+ * Tusky a walrus (Tusky is a woolly mammoth, the team mascot), then the Nov 2026 switch from a
+ * dry voice to a chirpy hockey-player one. Old text → new text, frozen here: these are the exact
+ * strings seeded into ask_presets, so rows an admin added or edited are never touched.
  */
 export declare const ASK_PRESET_TEXT_FIXES: readonly (readonly [string, string])[];
 /** Rewrites seeded preset responses that match an old string exactly. Idempotent; returns rows changed. */
