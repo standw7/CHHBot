@@ -6,17 +6,17 @@ export interface RewardsSchedule {
     anchorAt: number;
     lastSlot: number;
 }
+export declare const REWARDS_LATE_GRACE_MS: number;
 /**
- * Starting schedule for a game with no pings recorded yet.
- * Watched from the start: 0:00 is now (puck drop), and mark 0 pings immediately.
- * Joined late (bot restarted mid-game): 0:00 is the scheduled start and marks
- * already passed are skipped, so the next ping waits for the next mark.
+ * Starting schedule for a game with no pings recorded yet. 0:00 is the listed start time,
+ * not puck drop: that's when the Mammoth app opens check-in (and pregame questions), and
+ * puck drop is usually several minutes later. Marks more than 5 minutes old are skipped.
  */
-export declare function initialRewardsSchedule(watchedFromStart: boolean, scheduledStart: number, now: number): RewardsSchedule;
+export declare function initialRewardsSchedule(scheduledStart: number, now: number): RewardsSchedule;
 /**
  * Returns the mark to ping now, or null if none is due. If several marks passed
  * (e.g. during downtime) only the latest is returned, so it pings once.
- * Callers only invoke this while the game is LIVE, so nothing fires after FINAL.
+ * Callers stop invoking this at FINAL, so nothing fires after the game.
  */
 export declare function dueRewardsSlot(schedule: RewardsSchedule, now: number): number | null;
 /**
@@ -46,11 +46,11 @@ export declare function rewardsChannelOverwrites(guild: Guild, role: Role): ({
  */
 export declare function resolveRewardsChannel(guild: Guild, role: Role): Promise<TextChannel | null>;
 /**
- * Called on every LIVE tick. Pings the Rewards role in #rewards at each 45-minute
- * mark (see initialRewardsSchedule for where 0:00 is). The schedule is persisted
- * per game so a bot restart resumes it instead of re-pinging.
+ * Called on every PRE_GAME and LIVE tick. Pings the Rewards role in #rewards at the listed
+ * start time and every 45 minutes after it (see initialRewardsSchedule). The schedule is
+ * persisted per game so a bot restart resumes it instead of re-pinging.
  */
-export declare function maybeSendRewardsReminder(client: Client, guildId: string, gameId: number, watchedFromStart: boolean, scheduledStart: number): Promise<void>;
+export declare function maybeSendRewardsReminder(client: Client, guildId: string, gameId: number, scheduledStart: number): Promise<void>;
 export declare const DAILY_CHECKIN_HOUR = 17;
 /**
  * Pure: whether today's 5pm reminder is due. In the configured season window it is due

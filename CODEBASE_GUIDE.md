@@ -55,7 +55,7 @@ CHHBot/
 │       ├── reminderService.ts    # Polls DB for due reminders, fires them
 │       ├── healthMonitor.ts      # Exits (for PM2 restart) if Discord gateway is down >5 min
 │       ├── dailyCard.ts          # 9am pre-game card / in-season off-day card scheduler (+ .test.ts)
-│       ├── rewardsReminder.ts    # !rewards role + private #rewards channel; pings at puck drop and every 45 min while LIVE (+ .test.ts)
+│       ├── rewardsReminder.ts    # !rewards role + private #rewards channel; pings at the listed start time and every 45 min until FINAL (+ .test.ts)
 │       ├── milestoneWatch.ts     # Morning-card "Milestone watch": roster players close to goal/point/games marks or debuting (+ .test.ts)
 │       ├── postGame.ts           # After the final: polls for three stars (own card) + standings change (edited into final card) (+ .test.ts)
 │       ├── standings.ts          # standingsForSeason(): drop last season's standings (preseason) (+ .test.ts)
@@ -136,7 +136,7 @@ IDLE → (schedule check, game within 24h) → PRE_GAME → (API shows LIVE) →
 - Special goal cards (hat trick, milestones, thresholds) → `src/services/milestones.ts`; styling in `goalCard.ts` (`milestones` in `GoalCardData`); career cache in `gameTracker.ts` `TrackerContext`
 - Auto replay link on goal cards → `gameTracker.ts` `pollForReplay` + `goalCard.ts` `findReplayUrl`
 - Daily 5pm check-in reminder → `rewardsReminder.ts` (`dailyCheckInStatus`, `startDailyCheckInService`, `DAILY_CHECKIN_HOUR`); season window + playoffs; table `rewards_daily_posted`; started in `index.ts`
-- Rewards check-in reminders → `src/services/rewardsReminder.ts` (`REWARDS_PING_INTERVAL_MS`, message text, channel perms); called from `gameTracker.ts` `handleLive`; last ping per game in `rewards_pings` table; `!rewards` toggle in `messageCreate.ts` `handlePrefixRewards()`
+- Rewards check-in reminders → `src/services/rewardsReminder.ts` (`REWARDS_PING_INTERVAL_MS`, message text, channel perms); called from `gameTracker.ts` `handlePreGame` and `handleLive`; schedule per game in `rewards_schedule` table; `!rewards` toggle in `messageCreate.ts` `handlePrefixRewards()`
 - Morning-card milestone watch (thresholds, distances, wording) → `src/services/milestoneWatch.ts` (`findUpcomingMilestones`, `loadWatchPlayers`); added in `dailyCard.ts` `loadMilestoneLines` (regular season only); shares thresholds with `milestones.ts`
 - Three stars card / final-card standings line → `src/services/postGame.ts` (`buildThreeStarsCard`, `formatStandingsLine`, `startPostGameFollowUp`); started from `gameTracker.ts` `handleFinal`; pre-game standings snapshot in `TrackerContext.standingsBefore` (taken on LIVE)
 - Records/standings shown anywhere → pass through `standingsForSeason()` (`src/services/standings.ts`) so preseason never shows last season

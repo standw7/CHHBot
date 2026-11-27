@@ -10,6 +10,7 @@ export interface ScheduleGame {
     homeTeam: ScheduleTeam;
     awayTeam: ScheduleTeam;
     gameState: string;
+    gameScheduleState?: string;
     venue: {
         default: string;
     };

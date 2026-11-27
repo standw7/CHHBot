@@ -13,6 +13,7 @@ export interface ScheduleGame {
   homeTeam: ScheduleTeam;
   awayTeam: ScheduleTeam;
   gameState: string; // FUT, PRE, LIVE, CRIT, FINAL, OFF
+  gameScheduleState?: string; // OK, or PPD / SUSP / CNCL for postponed, suspended, cancelled
   venue: { default: string };
   tvBroadcasts?: TvBroadcast[];
   gameOutcome?: { lastPeriodType: string }; // REG, OT, SO — present once the game has finished

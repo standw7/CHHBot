@@ -14,27 +14,32 @@ export const REWARDS_CHANNEL_NAME = 'rewards';
 export const REWARDS_PING_INTERVAL_MS = 45 * 60_000;
 
 export interface RewardsSchedule {
-  anchorAt: number; // ms timestamp treated as 0:00 for the 45-minute marks
+  anchorAt: number; // ms timestamp treated as 0:00 for the 45-minute marks (the listed start time)
   lastSlot: number; // last mark already handled (-1 = none); mark n is at anchorAt + n * interval
 }
 
+// A tracker that starts after a mark (bot restart) still sends it if it's this fresh.
+export const REWARDS_LATE_GRACE_MS = 5 * 60_000;
+
 /**
- * Starting schedule for a game with no pings recorded yet.
- * Watched from the start: 0:00 is now (puck drop), and mark 0 pings immediately.
- * Joined late (bot restarted mid-game): 0:00 is the scheduled start and marks
- * already passed are skipped, so the next ping waits for the next mark.
+ * Starting schedule for a game with no pings recorded yet. 0:00 is the listed start time,
+ * not puck drop: that's when the Mammoth app opens check-in (and pregame questions), and
+ * puck drop is usually several minutes later. Marks more than 5 minutes old are skipped.
  */
-export function initialRewardsSchedule(watchedFromStart: boolean, scheduledStart: number, now: number): RewardsSchedule {
-  if (watchedFromStart) return { anchorAt: now, lastSlot: -1 };
-  return { anchorAt: scheduledStart, lastSlot: Math.floor((now - scheduledStart) / REWARDS_PING_INTERVAL_MS) };
+export function initialRewardsSchedule(scheduledStart: number, now: number): RewardsSchedule {
+  if (now < scheduledStart) return { anchorAt: scheduledStart, lastSlot: -1 };
+  const current = Math.floor((now - scheduledStart) / REWARDS_PING_INTERVAL_MS);
+  const sinceMark = now - (scheduledStart + current * REWARDS_PING_INTERVAL_MS);
+  return { anchorAt: scheduledStart, lastSlot: sinceMark <= REWARDS_LATE_GRACE_MS ? current - 1 : current };
 }
 
 /**
  * Returns the mark to ping now, or null if none is due. If several marks passed
  * (e.g. during downtime) only the latest is returned, so it pings once.
- * Callers only invoke this while the game is LIVE, so nothing fires after FINAL.
+ * Callers stop invoking this at FINAL, so nothing fires after the game.
  */
 export function dueRewardsSlot(schedule: RewardsSchedule, now: number): number | null {
+  if (now < schedule.anchorAt) return null;
   const current = Math.floor((now - schedule.anchorAt) / REWARDS_PING_INTERVAL_MS);
   return current > schedule.lastSlot ? current : null;
 }
@@ -120,23 +125,23 @@ export async function resolveRewardsChannel(guild: Guild, role: Role): Promise<T
 }
 
 /**
- * Called on every LIVE tick. Pings the Rewards role in #rewards at each 45-minute
- * mark (see initialRewardsSchedule for where 0:00 is). The schedule is persisted
- * per game so a bot restart resumes it instead of re-pinging.
+ * Called on every PRE_GAME and LIVE tick. Pings the Rewards role in #rewards at the listed
+ * start time and every 45 minutes after it (see initialRewardsSchedule). The schedule is
+ * persisted per game so a bot restart resumes it instead of re-pinging.
  */
 export async function maybeSendRewardsReminder(
   client: Client,
   guildId: string,
   gameId: number,
-  watchedFromStart: boolean,
   scheduledStart: number
 ): Promise<void> {
   const now = Date.now();
+  if (now < scheduledStart) return; // don't persist an anchor early: the start time can still move
   let schedule = getRewardsSchedule(guildId, gameId);
   if (!schedule) {
-    schedule = initialRewardsSchedule(watchedFromStart, scheduledStart, now);
+    schedule = initialRewardsSchedule(scheduledStart, now);
     saveRewardsSchedule(guildId, gameId, schedule);
-    logger.info({ guildId, gameId, watchedFromStart, ...schedule }, 'Rewards schedule started');
+    logger.info({ guildId, gameId, ...schedule }, 'Rewards schedule started');
   }
 
   const slot = dueRewardsSlot(schedule, now);
@@ -149,7 +154,7 @@ export async function maybeSendRewardsReminder(
   saveRewardsSchedule(guildId, gameId, { ...schedule, lastSlot: slot });
 
   const text = slot === 0
-    ? "🦣 Puck's dropped! Don't forget to check in to earn your points."
+    ? "🦣 It's game time! Check in now to earn your points, and get your pregame picks in before puck drop."
     : "🦣 Reminder: check in if you haven't yet to earn your points!";
 
   try {

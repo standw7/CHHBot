@@ -36,7 +36,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.DAILY_CHECKIN_HOUR = exports.REWARDS_PING_INTERVAL_MS = exports.REWARDS_CHANNEL_NAME = exports.REWARDS_ROLE_NAME = void 0;
+exports.DAILY_CHECKIN_HOUR = exports.REWARDS_LATE_GRACE_MS = exports.REWARDS_PING_INTERVAL_MS = exports.REWARDS_CHANNEL_NAME = exports.REWARDS_ROLE_NAME = void 0;
 exports.initialRewardsSchedule = initialRewardsSchedule;
 exports.dueRewardsSlot = dueRewardsSlot;
 exports.resolveRewardsRole = resolveRewardsRole;
@@ -57,23 +57,28 @@ exports.REWARDS_ROLE_NAME = 'Rewards';
 exports.REWARDS_CHANNEL_NAME = 'rewards';
 // How often to re-ping the Rewards role while a game is live.
 exports.REWARDS_PING_INTERVAL_MS = 45 * 60_000;
+// A tracker that starts after a mark (bot restart) still sends it if it's this fresh.
+exports.REWARDS_LATE_GRACE_MS = 5 * 60_000;
 /**
- * Starting schedule for a game with no pings recorded yet.
- * Watched from the start: 0:00 is now (puck drop), and mark 0 pings immediately.
- * Joined late (bot restarted mid-game): 0:00 is the scheduled start and marks
- * already passed are skipped, so the next ping waits for the next mark.
+ * Starting schedule for a game with no pings recorded yet. 0:00 is the listed start time,
+ * not puck drop: that's when the Mammoth app opens check-in (and pregame questions), and
+ * puck drop is usually several minutes later. Marks more than 5 minutes old are skipped.
  */
-function initialRewardsSchedule(watchedFromStart, scheduledStart, now) {
-    if (watchedFromStart)
-        return { anchorAt: now, lastSlot: -1 };
-    return { anchorAt: scheduledStart, lastSlot: Math.floor((now - scheduledStart) / exports.REWARDS_PING_INTERVAL_MS) };
+function initialRewardsSchedule(scheduledStart, now) {
+    if (now < scheduledStart)
+        return { anchorAt: scheduledStart, lastSlot: -1 };
+    const current = Math.floor((now - scheduledStart) / exports.REWARDS_PING_INTERVAL_MS);
+    const sinceMark = now - (scheduledStart + current * exports.REWARDS_PING_INTERVAL_MS);
+    return { anchorAt: scheduledStart, lastSlot: sinceMark <= exports.REWARDS_LATE_GRACE_MS ? current - 1 : current };
 }
 /**
  * Returns the mark to ping now, or null if none is due. If several marks passed
  * (e.g. during downtime) only the latest is returned, so it pings once.
- * Callers only invoke this while the game is LIVE, so nothing fires after FINAL.
+ * Callers stop invoking this at FINAL, so nothing fires after the game.
  */
 function dueRewardsSlot(schedule, now) {
+    if (now < schedule.anchorAt)
+        return null;
     const current = Math.floor((now - schedule.anchorAt) / exports.REWARDS_PING_INTERVAL_MS);
     return current > schedule.lastSlot ? current : null;
 }
@@ -147,17 +152,19 @@ async function resolveRewardsChannel(guild, role) {
     return channel;
 }
 /**
- * Called on every LIVE tick. Pings the Rewards role in #rewards at each 45-minute
- * mark (see initialRewardsSchedule for where 0:00 is). The schedule is persisted
- * per game so a bot restart resumes it instead of re-pinging.
+ * Called on every PRE_GAME and LIVE tick. Pings the Rewards role in #rewards at the listed
+ * start time and every 45 minutes after it (see initialRewardsSchedule). The schedule is
+ * persisted per game so a bot restart resumes it instead of re-pinging.
  */
-async function maybeSendRewardsReminder(client, guildId, gameId, watchedFromStart, scheduledStart) {
+async function maybeSendRewardsReminder(client, guildId, gameId, scheduledStart) {
     const now = Date.now();
+    if (now < scheduledStart)
+        return; // don't persist an anchor early: the start time can still move
     let schedule = (0, queries_js_1.getRewardsSchedule)(guildId, gameId);
     if (!schedule) {
-        schedule = initialRewardsSchedule(watchedFromStart, scheduledStart, now);
+        schedule = initialRewardsSchedule(scheduledStart, now);
         (0, queries_js_1.saveRewardsSchedule)(guildId, gameId, schedule);
-        logger.info({ guildId, gameId, watchedFromStart, ...schedule }, 'Rewards schedule started');
+        logger.info({ guildId, gameId, ...schedule }, 'Rewards schedule started');
     }
     const slot = dueRewardsSlot(schedule, now);
     if (slot === null)
@@ -168,7 +175,7 @@ async function maybeSendRewardsReminder(client, guildId, gameId, watchedFromStar
     // Claim the mark before any async work so a slow send can't cause a double ping
     (0, queries_js_1.saveRewardsSchedule)(guildId, gameId, { ...schedule, lastSlot: slot });
     const text = slot === 0
-        ? "🦣 Puck's dropped! Don't forget to check in to earn your points."
+        ? "🦣 It's game time! Check in now to earn your points, and get your pregame picks in before puck drop."
         : "🦣 Reminder: check in if you haven't yet to earn your points!";
     try {
         const role = await resolveRewardsRole(guild, false);

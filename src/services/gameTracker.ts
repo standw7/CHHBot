@@ -37,8 +37,6 @@ interface TrackerContext {
   teamCode: string;
   pollTimer: ReturnType<typeof setTimeout> | null;
   lastAnnouncedPeriod: number;
-  // True if this tracker saw the PRE_GAME → LIVE transition (puck drop), false if it found the game already live.
-  watchedFromStart: boolean;
   // Standings snapshot taken when the game went LIVE, for the final card's standings change.
   standingsBefore: TeamStanding[] | null;
   // Regular-season career totals (goals/points) as of before the current game, keyed by playerId.
@@ -87,7 +85,6 @@ export function startTracker(client: Client, guildId: string): void {
     teamCode: config.primary_team,
     pollTimer: null,
     lastAnnouncedPeriod: 0,
-    watchedFromStart: false,
     standingsBefore: null,
     careerCache: new Map(),
     seasonCache: new Map(),
@@ -166,7 +163,6 @@ async function handleIdle(client: Client, ctx: TrackerContext): Promise<void> {
     ctx.currentGame = liveGame;
     ctx.state = 'LIVE';
     ctx.careerCache.clear();
-    ctx.watchedFromStart = false;
     // Joined mid-game (e.g. a restart): adopt the current period on the first poll instead of re-announcing it
     ctx.lastAnnouncedPeriod = ADOPT_CURRENT_PERIOD;
     ctx.standingsBefore = standingsForSeason(await nhlClient.getStandings(true), ctx.currentGame.season);
@@ -213,7 +209,6 @@ async function handlePreGame(client: Client, ctx: TrackerContext): Promise<void>
   if (pbp?.gameState === 'LIVE' || pbp?.gameState === 'CRIT') {
     ctx.state = 'LIVE';
     ctx.careerCache.clear();
-    ctx.watchedFromStart = true;
     ctx.standingsBefore = standingsForSeason(await nhlClient.getStandings(true), ctx.currentGame.season);
     ctx.seasonCache.clear();
     ctx.leadersBefore = ctx.currentGame.gameType === 2 ? await loadLeaderSnapshot() : null;
@@ -234,6 +229,11 @@ async function handlePreGame(client: Client, ctx: TrackerContext): Promise<void>
 
   const gameStart = new Date(ctx.currentGame.startTimeUTC).getTime();
   const timeUntilGame = gameStart - Date.now();
+
+  // Check-in opens in the Mammoth app at the listed start time, usually before puck drop
+  if ((ctx.currentGame.gameScheduleState ?? 'OK') === 'OK') {
+    await maybeSendRewardsReminder(client, ctx.guildId, ctx.currentGame.id, gameStart);
+  }
 
   if (timeUntilGame <= 30 * 60_000) {
     // Within 30 min of puck drop, poll every 60s
@@ -270,11 +270,8 @@ async function handleLive(client: Client, ctx: TrackerContext): Promise<void> {
     return;
   }
 
-  // Rewards check-in ping at each 45-min mark until FINAL
-  await maybeSendRewardsReminder(
-    client, ctx.guildId, ctx.currentGame.id,
-    ctx.watchedFromStart, new Date(ctx.currentGame.startTimeUTC).getTime()
-  );
+  // Rewards check-in ping at each 45-min mark (from the listed start time) until FINAL
+  await maybeSendRewardsReminder(client, ctx.guildId, ctx.currentGame.id, new Date(ctx.currentGame.startTimeUTC).getTime());
 
   // Check for period changes and post period start notification (no ping, no delay)
   // Skip period 1 since "Game is starting!" already covers that

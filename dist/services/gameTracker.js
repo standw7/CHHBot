@@ -81,7 +81,6 @@ function startTracker(client, guildId) {
         teamCode: config.primary_team,
         pollTimer: null,
         lastAnnouncedPeriod: 0,
-        watchedFromStart: false,
         standingsBefore: null,
         careerCache: new Map(),
         seasonCache: new Map(),
@@ -155,7 +154,6 @@ async function handleIdle(client, ctx) {
         ctx.currentGame = liveGame;
         ctx.state = 'LIVE';
         ctx.careerCache.clear();
-        ctx.watchedFromStart = false;
         // Joined mid-game (e.g. a restart): adopt the current period on the first poll instead of re-announcing it
         ctx.lastAnnouncedPeriod = ADOPT_CURRENT_PERIOD;
         ctx.standingsBefore = (0, standings_js_1.standingsForSeason)(await nhlClient.getStandings(true), ctx.currentGame.season);
@@ -197,7 +195,6 @@ async function handlePreGame(client, ctx) {
     if (pbp?.gameState === 'LIVE' || pbp?.gameState === 'CRIT') {
         ctx.state = 'LIVE';
         ctx.careerCache.clear();
-        ctx.watchedFromStart = true;
         ctx.standingsBefore = (0, standings_js_1.standingsForSeason)(await nhlClient.getStandings(true), ctx.currentGame.season);
         ctx.seasonCache.clear();
         ctx.leadersBefore = ctx.currentGame.gameType === 2 ? await (0, leaders_js_1.loadLeaderSnapshot)() : null;
@@ -214,6 +211,10 @@ async function handlePreGame(client, ctx) {
     }
     const gameStart = new Date(ctx.currentGame.startTimeUTC).getTime();
     const timeUntilGame = gameStart - Date.now();
+    // Check-in opens in the Mammoth app at the listed start time, usually before puck drop
+    if ((ctx.currentGame.gameScheduleState ?? 'OK') === 'OK') {
+        await (0, rewardsReminder_js_1.maybeSendRewardsReminder)(client, ctx.guildId, ctx.currentGame.id, gameStart);
+    }
     if (timeUntilGame <= 30 * 60_000) {
         // Within 30 min of puck drop, poll every 60s
         scheduleNext(client, ctx, 60_000);
@@ -245,8 +246,8 @@ async function handleLive(client, ctx) {
         scheduleNext(client, ctx, 0);
         return;
     }
-    // Rewards check-in ping at each 45-min mark until FINAL
-    await (0, rewardsReminder_js_1.maybeSendRewardsReminder)(client, ctx.guildId, ctx.currentGame.id, ctx.watchedFromStart, new Date(ctx.currentGame.startTimeUTC).getTime());
+    // Rewards check-in ping at each 45-min mark (from the listed start time) until FINAL
+    await (0, rewardsReminder_js_1.maybeSendRewardsReminder)(client, ctx.guildId, ctx.currentGame.id, new Date(ctx.currentGame.startTimeUTC).getTime());
     // Check for period changes and post period start notification (no ping, no delay)
     // Skip period 1 since "Game is starting!" already covers that
     const currentPeriod = pbp.period;

@@ -6,54 +6,59 @@ const MIN = 60_000;
 const SCHEDULED = Date.parse('2026-10-10T01:00:00Z');
 
 describe('initialRewardsSchedule', () => {
-  test('watched from the start: anchors at now and pings slot 0 immediately', () => {
-    const now = SCHEDULED + 8 * MIN;
-    const s = initialRewardsSchedule(true, SCHEDULED, now);
-    assert.deepEqual(s, { anchorAt: now, lastSlot: -1 });
+  test('before the listed start: anchors at the start, first ping at 0:00', () => {
+    const s = initialRewardsSchedule(SCHEDULED, SCHEDULED - 10 * MIN);
+    assert.deepEqual(s, { anchorAt: SCHEDULED, lastSlot: -1 });
+    assert.equal(dueRewardsSlot(s, SCHEDULED - 1_000), null);
+    assert.equal(dueRewardsSlot(s, SCHEDULED), 0);
+  });
+
+  test('started within 5 min after a mark (restart): that mark still pings', () => {
+    const now = SCHEDULED + 3 * MIN;
+    const s = initialRewardsSchedule(SCHEDULED, now);
+    assert.deepEqual(s, { anchorAt: SCHEDULED, lastSlot: -1 });
     assert.equal(dueRewardsSlot(s, now), 0);
   });
 
-  test('joined late: anchors at scheduled start and skips passed marks', () => {
+  test('joined late: anchors at the listed start and skips stale marks', () => {
     const now = SCHEDULED + 20 * MIN;
-    const s = initialRewardsSchedule(false, SCHEDULED, now);
+    const s = initialRewardsSchedule(SCHEDULED, now);
     assert.deepEqual(s, { anchorAt: SCHEDULED, lastSlot: 0 });
     assert.equal(dueRewardsSlot(s, now), null);
   });
 
   test('joined late after the 1:30 mark: 1:30 is skipped too', () => {
     const now = SCHEDULED + 100 * MIN;
-    const s = initialRewardsSchedule(false, SCHEDULED, now);
+    const s = initialRewardsSchedule(SCHEDULED, now);
     assert.equal(s.lastSlot, 2);
     assert.equal(dueRewardsSlot(s, now), null);
   });
 });
 
 describe('dueRewardsSlot', () => {
-  test('joined 20 min in: pings only at 0:45, 1:30, 2:15', () => {
-    let s = initialRewardsSchedule(false, SCHEDULED, SCHEDULED + 20 * MIN);
+  const run = (from: number, to: number) => {
+    let s = initialRewardsSchedule(SCHEDULED, from);
     const fired: number[] = [];
-    for (let t = SCHEDULED + 20 * MIN; t <= SCHEDULED + 150 * MIN; t += 10_000) {
+    for (let t = from; t <= to; t += 10_000) {
       const slot = dueRewardsSlot(s, t);
       if (slot !== null) {
         fired.push((t - SCHEDULED) / MIN);
         s = { ...s, lastSlot: slot };
       }
     }
-    assert.deepEqual(fired, [45, 90, 135]);
+    return fired;
+  };
+
+  test('tracked from pre-game: pings at the listed start, then every 45 min (not puck drop)', () => {
+    assert.deepEqual(run(SCHEDULED - 30 * MIN, SCHEDULED + 150 * MIN), [0, 45, 90, 135]);
   });
 
-  test('watched from start: pings at 0, 0:45, 1:30, 2:15 relative to puck drop', () => {
-    const drop = SCHEDULED + 8 * MIN;
-    let s = initialRewardsSchedule(true, SCHEDULED, drop);
-    const fired: number[] = [];
-    for (let t = drop; t <= drop + 150 * MIN; t += 10_000) {
-      const slot = dueRewardsSlot(s, t);
-      if (slot !== null) {
-        fired.push((t - drop) / MIN);
-        s = { ...s, lastSlot: slot };
-      }
-    }
-    assert.deepEqual(fired, [0, 45, 90, 135]);
+  test('joined 20 min in: pings only at 0:45, 1:30, 2:15', () => {
+    assert.deepEqual(run(SCHEDULED + 20 * MIN, SCHEDULED + 150 * MIN), [45, 90, 135]);
+  });
+
+  test('never due before the anchor', () => {
+    assert.equal(dueRewardsSlot({ anchorAt: SCHEDULED, lastSlot: -1 }, SCHEDULED - 46 * MIN), null);
   });
 
   test('not due one second before a mark, due exactly at it', () => {
