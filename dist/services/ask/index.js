@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.rememberReply = rememberReply;
 exports.registerAskHandler = registerAskHandler;
 exports.mentionsBotDirectly = mentionsBotDirectly;
 exports.stripBotMention = stripBotMention;
@@ -26,6 +27,18 @@ const MAX_CONTEXT_CHARS = 300;
 const TYPING_INTERVAL_MS = 8000;
 const NO_PINGS = { parse: [], repliedUser: false };
 const cooldown = new guards_js_1.Cooldown();
+// Tusky's last few LLM answers per guild, fed back so chirps don't keep opening the same way.
+// In memory only: a restart just forgets them.
+const RECENT_REPLIES = 6;
+const RECENT_REPLY_CHARS = 160;
+const recentReplies = new Map();
+function rememberReply(store, guildId, answer) {
+    const list = store.get(guildId) ?? [];
+    list.push((0, text_js_1.truncate)(answer.replace(/\s+/g, ' '), RECENT_REPLY_CHARS));
+    if (list.length > RECENT_REPLIES)
+        list.splice(0, list.length - RECENT_REPLIES);
+    store.set(guildId, list);
+}
 const seededGuilds = new Set();
 function registerAskHandler(client, options) {
     const llmClient = options.llmClient
@@ -141,7 +154,7 @@ async function handleMessage(client, message, options) {
     try {
         outcome = await (0, llm_js_1.runAskLlm)({
             client: options.llmClient,
-            input: { question, repliedTo, today: (0, guards_js_1.todayLong)() },
+            input: { question, repliedTo, today: (0, guards_js_1.todayLong)(), recentReplies: recentReplies.get(guild.id) },
             nicknames,
             webSearch,
             executeTool: (0, tools_js_1.createToolExecutor)({
@@ -158,6 +171,7 @@ async function handleMessage(client, message, options) {
     const llm = { used: true, input: outcome.inputTokens, output: outcome.outputTokens, searches: outcome.webSearches };
     switch (outcome.kind) {
         case 'answer':
+            rememberReply(recentReplies, guild.id, outcome.answer);
             await replyText('llm', (0, presets_js_1.fillTemplate)(outcome.answer, vars), llm);
             return;
         case 'off_topic':

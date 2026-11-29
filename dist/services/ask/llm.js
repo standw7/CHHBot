@@ -221,6 +221,10 @@ function buildUserTurn(input) {
     const parts = [`Today's date (America/Denver): ${input.today}`];
     if (input.repliedTo)
         parts.push(`<replied_to_message>\n${input.repliedTo}\n</replied_to_message>`);
+    if (input.recentReplies?.length) {
+        parts.push(`<your_recent_replies>\n${input.recentReplies.map(r => `- ${r}`).join('\n')}\n</your_recent_replies>\n`
+            + 'These are your own recent replies in this server. Do not repeat their lines, openers, or angles; say something new.');
+    }
     parts.push(`<question>\n${input.question}\n</question>`);
     return parts.join('\n\n');
 }

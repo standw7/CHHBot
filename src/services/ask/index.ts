@@ -37,6 +37,18 @@ export interface AskOptions {
 }
 
 const cooldown = new Cooldown();
+
+// Tusky's last few LLM answers per guild, fed back so chirps don't keep opening the same way.
+// In memory only: a restart just forgets them.
+const RECENT_REPLIES = 6;
+const RECENT_REPLY_CHARS = 160;
+const recentReplies = new Map<string, string[]>();
+export function rememberReply(store: Map<string, string[]>, guildId: string, answer: string): void {
+  const list = store.get(guildId) ?? [];
+  list.push(truncate(answer.replace(/\s+/g, ' '), RECENT_REPLY_CHARS));
+  if (list.length > RECENT_REPLIES) list.splice(0, list.length - RECENT_REPLIES);
+  store.set(guildId, list);
+}
 const seededGuilds = new Set<string>();
 
 export function registerAskHandler(client: Client, options: AskOptions): void {
@@ -163,7 +175,7 @@ async function handleMessage(client: Client, message: Message, options: AskOptio
   try {
     outcome = await runAskLlm({
       client: options.llmClient,
-      input: { question, repliedTo, today: todayLong() },
+      input: { question, repliedTo, today: todayLong(), recentReplies: recentReplies.get(guild.id) },
       nicknames,
       webSearch,
       executeTool: createToolExecutor({
@@ -180,6 +192,7 @@ async function handleMessage(client: Client, message: Message, options: AskOptio
   const llm = { used: true, input: outcome.inputTokens, output: outcome.outputTokens, searches: outcome.webSearches };
   switch (outcome.kind) {
     case 'answer':
+      rememberReply(recentReplies, guild.id, outcome.answer);
       await replyText('llm', fillTemplate(outcome.answer, vars), llm);
       return;
     case 'off_topic':

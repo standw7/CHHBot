@@ -43,6 +43,7 @@ export interface AskLlmInput {
     question: string;
     repliedTo?: string;
     today: string;
+    recentReplies?: readonly string[];
 }
 export declare function buildUserTurn(input: AskLlmInput): string;
 export type ToolExecutor = (name: string, input: unknown) => Promise<string>;

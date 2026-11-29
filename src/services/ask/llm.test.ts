@@ -189,6 +189,14 @@ describe('parsing and prompt helpers', () => {
     assert.doesNotMatch(buildUserTurn({ question: 'q', today: 'd' }), /replied_to/);
   });
 
+  test('user turn: recent replies come before the question, with a do-not-repeat note', () => {
+    const t = buildUserTurn({ question: 'you suck', today: 'd', recentReplies: ['Big talk from someone who skates on their ankles.'] });
+    assert.match(t, /<your_recent_replies>\n- Big talk from someone who skates on their ankles\.\n<\/your_recent_replies>/);
+    assert.match(t, /Do not repeat/);
+    assert.match(t, /<question>\nyou suck\n<\/question>$/);
+    assert.doesNotMatch(buildUserTurn({ question: 'q', today: 'd', recentReplies: [] }), /recent_replies/);
+  });
+
   test('system prompt carries scope rules and the knowledge file', () => {
     const kb = loadKnowledge();
     assert.match(kb, /Clean Hits Hockey/);
