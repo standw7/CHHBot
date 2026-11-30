@@ -34,6 +34,39 @@ const LINK_REPLACEMENTS = [
         label: 'TikTok',
     },
 ];
+const EMBED_CHECK_DELAY_MS = 10_000;
+/**
+ * If Discord produced no embed for an fxtwitter link, swap that link to vxtwitter in the reply.
+ */
+function scheduleEmbedFallback(reply, urls) {
+    if (!urls.some((u) => (0, hofLinks_js_1.fxTwitterFallback)(u)))
+        return;
+    setTimeout(async () => {
+        try {
+            const fresh = await reply.fetch(true);
+            const embedded = new Set(fresh.embeds.map((e) => e.url).filter(Boolean));
+            let content = fresh.content;
+            let changed = false;
+            for (const url of urls) {
+                const alt = (0, hofLinks_js_1.fxTwitterFallback)(url);
+                if (!alt)
+                    continue;
+                const base = url.split('?')[0];
+                if ([...embedded].some((e) => e.split('?')[0] === base))
+                    continue;
+                content = content.replace(url, alt);
+                changed = true;
+            }
+            if (changed) {
+                await fresh.edit({ content, allowedMentions: { parse: [], repliedUser: false } });
+                logger.info({ messageId: fresh.id }, 'fxtwitter gave no embed; switched to vxtwitter');
+            }
+        }
+        catch (error) {
+            logger.warn({ error }, 'Embed fallback check failed');
+        }
+    }, EMBED_CHECK_DELAY_MS);
+}
 function registerLinkFixer(client) {
     client.on('messageCreate', async (message) => {
         if (message.author.bot)
@@ -69,10 +102,11 @@ function registerLinkFixer(client) {
             }
             // Every fix domain's embed now shows the post text (Instagram's caption included),
             // so just the links.
-            await message.reply({
+            const reply = await message.reply({
                 content: (0, hofLinks_js_1.buildFollowupContent)(null, fixedLinks.map(({ url }) => ({ url }))),
                 allowedMentions: { parse: [], repliedUser: false },
             });
+            scheduleEmbedFallback(reply, fixedLinks.map(({ url }) => url));
         }
         catch (error) {
             logger.error({ error }, 'Failed to post fixed links');

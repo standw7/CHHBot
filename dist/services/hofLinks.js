@@ -4,6 +4,7 @@
 // so everything here is unit tested directly.
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.NO_TEXT_FALLBACK = exports.MAX_POST_LINKS = exports.SOCIAL_LINK_PATTERNS = void 0;
+exports.fxTwitterFallback = fxTwitterFallback;
 exports.rewriteSocialLink = rewriteSocialLink;
 exports.extractPostLinks = extractPostLinks;
 exports.truncateText = truncateText;
@@ -37,6 +38,15 @@ exports.SOCIAL_LINK_PATTERNS = [
         toEmbedUrl: (m) => `https://${m[1] === 'vm.' ? 'vm.' : ''}tnktok.com/${m[3]}`,
     },
 ];
+/**
+ * fxtwitter sometimes serves a media-less "player" card that Discord renders as nothing (seen
+ * 2026-11-30 on posts whose video is borrowed from another account's tweet). vxtwitter embeds
+ * those, so a fixed link that got no embed is retried there. Returns null for non-fxtwitter URLs.
+ */
+function fxTwitterFallback(url) {
+    const m = /^https:\/\/fxtwitter\.com\/(\S+)$/i.exec(url);
+    return m ? `https://vxtwitter.com/${m[1]}` : null;
+}
 exports.MAX_POST_LINKS = 5;
 const DISCORD_MESSAGE_LIMIT = 2000;
 /** Rewrite a single URL to its embed-fix domain if it's a social link; otherwise return it unchanged. */
