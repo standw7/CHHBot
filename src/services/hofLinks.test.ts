@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  extractPostLinks, rewriteSocialLink, summarizeMessage, buildFollowupContent,
+  extractPostLinks, rewriteSocialLink, fxTwitterFallback, summarizeMessage, buildFollowupContent,
   sumTomatoCount, tomatoHeader, parseTomatoHeader, NO_TEXT_FALLBACK,
 } from './hofLinks.js';
 
@@ -114,5 +114,14 @@ describe('tomato counts', () => {
     assert.equal(tomatoHeader(12), '🍅 **12**');
     assert.equal(parseTomatoHeader('🍅 **12**'), 12);
     assert.equal(parseTomatoHeader('nope'), null);
+  });
+});
+
+describe('fxTwitterFallback', () => {
+  test('maps fxtwitter links to vxtwitter, keeping the path', () => {
+    assert.equal(fxTwitterFallback('https://fxtwitter.com/a/status/1?s=46'), 'https://vxtwitter.com/a/status/1?s=46');
+  });
+  test('ignores other links', () => {
+    assert.equal(fxTwitterFallback('https://vxinstagram.com/p/x'), null);
   });
 });

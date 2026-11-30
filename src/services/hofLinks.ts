@@ -26,6 +26,16 @@ export const SOCIAL_LINK_PATTERNS: { re: RegExp; toEmbedUrl: (match: RegExpExecA
   },
 ];
 
+/**
+ * fxtwitter sometimes serves a media-less "player" card that Discord renders as nothing (seen
+ * 2026-11-30 on posts whose video is borrowed from another account's tweet). vxtwitter embeds
+ * those, so a fixed link that got no embed is retried there. Returns null for non-fxtwitter URLs.
+ */
+export function fxTwitterFallback(url: string): string | null {
+  const m = /^https:\/\/fxtwitter\.com\/(\S+)$/i.exec(url);
+  return m ? `https://vxtwitter.com/${m[1]}` : null;
+}
+
 export const MAX_POST_LINKS = 5;
 const DISCORD_MESSAGE_LIMIT = 2000;
 
