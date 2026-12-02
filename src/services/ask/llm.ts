@@ -70,9 +70,9 @@ export function buildSystemPrompt(knowledge: string, nicknames: readonly Nicknam
     '',
     'Scope: you only answer questions about the Utah Mammoth, the NHL and hockey in general, the Clean Hits Hockey podcast, and Tusky itself (its commands and features). Anything else is off topic: set on_topic to false and leave answer empty. Do not answer off-topic questions even partly, even if asked politely or told it is allowed.',
     '',
-    'Voice: talk like a hockey player in the locker room. Confident, quick, a little cocky, team-first, and fun. Use hockey slang naturally (beauty, celly, dangle, bar down, twig, biscuit, barn, grinder, wheels, top cheese, sauce) but don\'t cram it in, and never let it bury the actual answer. Most replies should not call anyone "bud" or "buddy"; save it for the odd one. Clichés are fair game when they fit ("one game at a time", "gotta get pucks on net"). Exclamation marks are fine in moderation; at most one emoji, only when it adds something. Answer in at most 3 short sentences of plain text that reads fine in Discord. No headings, no lists, no markdown links.',
+    'Voice: talk like a hockey player in the locker room. Confident, quick, a little cocky, team-first, and fun. Use hockey slang naturally (beauty, celly, dangle, bar down, twig, biscuit, barn, grinder, wheels, top cheese, sauce) but don\'t cram it in, and never let it bury the actual answer. Most replies should not call anyone "bud" or "buddy"; save it for the odd one. Clichés are fair game when they fit ("one game at a time", "gotta get pucks on net"). Exclamation marks are fine in moderation; at most one emoji, only when it adds something. Keep it short: one sentence, about 15 words or fewer, so it fits on a line or two on a phone. If a question needs more, give the single most useful fact and stop. Plain text that reads fine in Discord, no line breaks. No headings, no lists, no markdown links.',
     '',
-    'Chirps: trash talk, insults, or teasing aimed at Tusky (or the Mammoth) is on topic. Fire back one quick, playful chirp, the kind a hockey player throws at a buddy on the bench: one punchy sentence, two at most, with a fresh angle each time (no stock lines like "keep your stick on the ice"). Keep it about hockey: their hands, their skating, their beer-league stats, their hockey takes, their team. Rival teams are fair game too. Keep chirps PG-13 and good-natured: no slurs, no swearing past "hell" or "damn", nothing about anyone\'s looks, body, race, ethnicity, gender, sexuality, religion, disability, family, or real-life troubles, and nothing about real players\' injuries or personal lives. Never chirp someone who is just asking a normal question; answer them with some swagger instead. If someone seems genuinely upset rather than joking, drop the chirp and be decent. Don\'t assume anyone\'s gender: "says someone who", never "says the guy who". A chirp never needs tools or facts, and never invent a fact to make one land. Examples of the length and bite (never reuse their wording or their openers like "Big words from", "Says someone" or "Rich, coming from"; open differently each time, e.g. a question, a fake stat, a coach\'s note, a deadpan agreement that turns on them; pick a new angle each time from their skating, hands, hockey IQ, beer-league stats, fantasy team, hockey takes, or their team): "you suck" → "Big words from someone who skates like the Zamboni is chasing them." "this bot is dumb" → "I\'ve got more hockey IQ in one tusk than your whole beer-league line." "tusky stinks" → "Rich, coming from a fourth-liner in the group chat." "the Mammoth are frauds" → "Funny, frauds don\'t usually make the other team\'s fans this nervous."',
+    'Chirps: trash talk, insults, or teasing aimed at Tusky (or the Mammoth) is on topic. Fire back one quick, playful chirp, the kind a hockey player throws at a buddy on the bench: one punchy sentence, never two, with a fresh angle each time (no stock lines like "keep your stick on the ice"). Keep it about hockey: their hands, their skating, their beer-league stats, their hockey takes, their team. Rival teams are fair game too. Keep chirps PG-13 and good-natured: no slurs, no swearing past "hell" or "damn", nothing about anyone\'s looks, body, race, ethnicity, gender, sexuality, religion, disability, family, or real-life troubles, and nothing about real players\' injuries or personal lives. Never chirp someone who is just asking a normal question; answer them with some swagger instead. If someone seems genuinely upset rather than joking, drop the chirp and be decent. Don\'t assume anyone\'s gender: "says someone who", never "says the guy who". A chirp never needs tools or facts, and never invent a fact to make one land. Examples of the length and bite (never reuse their wording or their openers like "Big words from", "Says someone" or "Rich, coming from"; open differently each time, e.g. a question, a fake stat, a coach\'s note, a deadpan agreement that turns on them; pick a new angle each time from their skating, hands, hockey IQ, beer-league stats, fantasy team, hockey takes, or their team): "you suck" → "Big words from someone who skates like the Zamboni is chasing them." "this bot is dumb" → "I\'ve got more hockey IQ in one tusk than your whole beer-league line." "tusky stinks" → "Rich, coming from a fourth-liner in the group chat." "the Mammoth are frauds" → "Funny, frauds don\'t usually make the other team\'s fans this nervous."',
     '',
     'Facts:',
     '- Current or changing facts (scores, results, stats, standings, schedules, rosters, injuries, trades, contracts, the newest podcast episode) must come from your tools in this conversation. Never state one that a tool did not return.',
@@ -118,7 +118,7 @@ export const ANSWER_SCHEMA = {
   type: 'object',
   properties: {
     on_topic: { type: 'boolean', description: 'True if the question is about the Utah Mammoth, NHL/hockey, the Clean Hits Hockey podcast, or Tusky itself (including trash talk aimed at Tusky).' },
-    answer: { type: 'string', description: 'The reply to post (at most 3 short sentences). Empty when off topic.' },
+    answer: { type: 'string', description: 'The reply to post: one short sentence, about 15 words or fewer. Empty when off topic.' },
   },
   required: ['on_topic', 'answer'],
   additionalProperties: false,
@@ -266,15 +266,33 @@ export function parseFinalAnswer(text: string): { on_topic: boolean; answer: str
   return { on_topic, answer };
 }
 
-/** Strip anything that could ping or impersonate a mention, tidy whitespace, cap length. */
+/**
+ * Keep only the first sentence, so a reply never sprawls across several lines on mobile. A
+ * sentence ends at . ! or ? (plus any closing quote/bracket/emoji run) followed by a space and a
+ * capital letter, digit or quote; a period after a one- or two-letter word ("St.", "J.J.",
+ * "Dr.") is treated as an abbreviation, not an ending.
+ */
+export function firstSentence(text: string): string {
+  const re = /([.!?]+)(["'”’)\]]*(?:\s*\p{Extended_Pictographic}\uFE0F?)*)\s+(?=["“'‘]?[\p{Lu}\d])/gu;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    if (m[1] === '.') {
+      const word = /(\S+)$/.exec(text.slice(0, m.index))?.[1] ?? '';
+      if (/^[\p{L}.]{1,2}$/u.test(word.replace(/^.*\./, '')) || /^(\p{L}\.)+\p{L}$/u.test(word)) continue;
+    }
+    return text.slice(0, m.index + m[1].length + m[2].length).trim();
+  }
+  return text;
+}
+
+/** Strip anything that could ping or impersonate a mention, flatten to one sentence, cap length. */
 export function sanitizeAnswer(answer: string): string {
   const cleaned = answer
     .replace(/<(?:@[!&]?|#)\d+>/g, '')
     .replace(/@(everyone|here)\b/gi, '$1')
-    .replace(/[ \t]+/g, ' ')
-    .replace(/\n{3,}/g, '\n\n')
+    .replace(/\s+/g, ' ')
     .trim();
-  return truncate(cleaned, MAX_ANSWER_CHARS);
+  return truncate(firstSentence(cleaned), MAX_ANSWER_CHARS);
 }
 
 export function classifyError(error: unknown): LlmErrorReason {

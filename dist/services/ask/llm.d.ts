@@ -23,7 +23,7 @@ export declare const ANSWER_SCHEMA: {
         };
         readonly answer: {
             readonly type: "string";
-            readonly description: "The reply to post (at most 3 short sentences). Empty when off topic.";
+            readonly description: "The reply to post: one short sentence, about 15 words or fewer. Empty when off topic.";
         };
     };
     readonly required: readonly ["on_topic", "answer"];
@@ -79,7 +79,14 @@ export declare function parseFinalAnswer(text: string): {
     on_topic: boolean;
     answer: string;
 } | null;
-/** Strip anything that could ping or impersonate a mention, tidy whitespace, cap length. */
+/**
+ * Keep only the first sentence, so a reply never sprawls across several lines on mobile. A
+ * sentence ends at . ! or ? (plus any closing quote/bracket/emoji run) followed by a space and a
+ * capital letter, digit or quote; a period after a one- or two-letter word ("St.", "J.J.",
+ * "Dr.") is treated as an abbreviation, not an ending.
+ */
+export declare function firstSentence(text: string): string;
+/** Strip anything that could ping or impersonate a mention, flatten to one sentence, cap length. */
 export declare function sanitizeAnswer(answer: string): string;
 export declare function classifyError(error: unknown): LlmErrorReason;
 export interface RunAskLlmOptions {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import Anthropic from '@anthropic-ai/sdk';
 import {
   ASK_MODEL, buildSystemPrompt, buildUserTurn, classifyError, extractSections, loadCommandReference, loadKnowledge, parseFinalAnswer, runAskLlm,
-  sanitizeAnswer, type MessagesClient,
+  sanitizeAnswer, firstSentence, type MessagesClient,
 } from './llm.js';
 
 type Body = Anthropic.MessageCreateParamsNonStreaming;
@@ -251,5 +251,25 @@ describe('command manual', () => {
     const sys = buildSystemPrompt('kb', [], ref);
     assert.match(sys, /<tusky_manual>/);
     assert.match(sys, /list_gif_commands/);
+  });
+});
+
+describe('firstSentence', () => {
+  test('keeps only the first sentence', () => {
+    assert.equal(firstSentence('Keller has 9 goals. He is heating up! Watch out.'), 'Keller has 9 goals.');
+    assert.equal(firstSentence('Bold take?! Lace em up first.'), 'Bold take?!');
+    assert.equal(firstSentence('Beauty celly! 🔥 Next game is Thursday.'), 'Beauty celly! 🔥');
+    assert.equal(firstSentence('"Pucks deep." That is the plan.'), '"Pucks deep."');
+  });
+  test('does not split on abbreviations or initials', () => {
+    assert.equal(firstSentence('We play St. Louis on Thursday at 7.'), 'We play St. Louis on Thursday at 7.');
+    assert.equal(firstSentence('J.J. Peterka has 12 points. Nice.'), 'J.J. Peterka has 12 points.');
+    assert.equal(firstSentence('Up 3-2 vs. Dallas.'), 'Up 3-2 vs. Dallas.');
+  });
+  test('leaves a single sentence alone', () => {
+    assert.equal(firstSentence('Skates like the Zamboni is chasing them'), 'Skates like the Zamboni is chasing them');
+  });
+  test('sanitizeAnswer flattens line breaks and trims to one sentence', () => {
+    assert.equal(sanitizeAnswer('Fourth in the Central.\n\nThey host Dallas next.'), 'Fourth in the Central.');
   });
 });
