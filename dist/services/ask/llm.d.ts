@@ -79,12 +79,6 @@ export declare function parseFinalAnswer(text: string): {
     on_topic: boolean;
     answer: string;
 } | null;
-/**
- * Keep only the first sentence, so a reply never sprawls across several lines on mobile. A
- * sentence ends at . ! or ? (plus any closing quote/bracket/emoji run) followed by a space and a
- * capital letter, digit or quote; a period after a one- or two-letter word ("St.", "J.J.",
- * "Dr.") is treated as an abbreviation, not an ending.
- */
 export declare function firstSentence(text: string): string;
 /** Strip anything that could ping or impersonate a mention, flatten to one sentence, cap length. */
 export declare function sanitizeAnswer(answer: string): string;

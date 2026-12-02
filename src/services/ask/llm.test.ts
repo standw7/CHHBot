@@ -192,7 +192,7 @@ describe('parsing and prompt helpers', () => {
   test('user turn: recent replies come before the question, with a do-not-repeat note', () => {
     const t = buildUserTurn({ question: 'you suck', today: 'd', recentReplies: ['Big talk from someone who skates on their ankles.'] });
     assert.match(t, /<your_recent_replies>\n- Big talk from someone who skates on their ankles\.\n<\/your_recent_replies>/);
-    assert.match(t, /Do not repeat/);
+    assert.match(t, /Don't repeat their lines/);
     assert.match(t, /<question>\nyou suck\n<\/question>$/);
     assert.doesNotMatch(buildUserTurn({ question: 'q', today: 'd', recentReplies: [] }), /recent_replies/);
   });
@@ -256,20 +256,23 @@ describe('command manual', () => {
 
 describe('firstSentence', () => {
   test('keeps only the first sentence', () => {
-    assert.equal(firstSentence('Keller has 9 goals. He is heating up! Watch out.'), 'Keller has 9 goals.');
-    assert.equal(firstSentence('Bold take?! Lace em up first.'), 'Bold take?!');
-    assert.equal(firstSentence('Beauty celly! 🔥 Next game is Thursday.'), 'Beauty celly! 🔥');
-    assert.equal(firstSentence('"Pucks deep." That is the plan.'), '"Pucks deep."');
+    assert.equal(firstSentence('Clayton Keller has 9 goals so far. He is heating up! Watch out.'), 'Clayton Keller has 9 goals so far.');
+    assert.equal(firstSentence('That is one seriously bold take?! Lace em up first.'), 'That is one seriously bold take?!');
+    assert.equal(firstSentence('What a beauty of a celly! 🔥 Next game is Thursday.'), 'What a beauty of a celly! 🔥');
+    assert.equal(firstSentence('"Get the pucks in deep, boys." That is the plan.'), '"Get the pucks in deep, boys."');
   });
   test('does not split on abbreviations or initials', () => {
     assert.equal(firstSentence('We play St. Louis on Thursday at 7.'), 'We play St. Louis on Thursday at 7.');
     assert.equal(firstSentence('J.J. Peterka has 12 points. Nice.'), 'J.J. Peterka has 12 points.');
     assert.equal(firstSentence('Up 3-2 vs. Dallas.'), 'Up 3-2 vs. Dallas.');
   });
+  test('keeps a short lead-in with the sentence after it', () => {
+    assert.equal(firstSentence('Trash? Says someone who still shoots with their eyes closed. Weak.'), 'Trash? Says someone who still shoots with their eyes closed.');
+  });
   test('leaves a single sentence alone', () => {
     assert.equal(firstSentence('Skates like the Zamboni is chasing them'), 'Skates like the Zamboni is chasing them');
   });
   test('sanitizeAnswer flattens line breaks and trims to one sentence', () => {
-    assert.equal(sanitizeAnswer('Fourth in the Central.\n\nThey host Dallas next.'), 'Fourth in the Central.');
+    assert.equal(sanitizeAnswer('They sit fourth in the Central.\n\nThey host Dallas next.'), 'They sit fourth in the Central.');
   });
 });
