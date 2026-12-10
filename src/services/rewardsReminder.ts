@@ -110,7 +110,7 @@ export async function resolveRewardsChannel(guild: Guild, role: Role): Promise<T
     channel = await guild.channels.create({
       name: REWARDS_CHANNEL_NAME,
       type: ChannelType.GuildText,
-      topic: 'Check-in reminders during games. Use !rewards to opt in or out.',
+      topic: 'Check-in reminders during games. Use !role rewards to opt in or out.',
       reason: 'Created for rewards check-in reminders',
       permissionOverwrites: rewardsChannelOverwrites(guild, role),
     });

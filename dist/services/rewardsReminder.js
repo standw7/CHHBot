@@ -138,7 +138,7 @@ async function resolveRewardsChannel(guild, role) {
         channel = await guild.channels.create({
             name: exports.REWARDS_CHANNEL_NAME,
             type: discord_js_1.ChannelType.GuildText,
-            topic: 'Check-in reminders during games. Use !rewards to opt in or out.',
+            topic: 'Check-in reminders during games. Use !role rewards to opt in or out.',
             reason: 'Created for rewards check-in reminders',
             permissionOverwrites: rewardsChannelOverwrites(guild, role),
         });

@@ -36,3 +36,7 @@ coverage/
 
 # Saved copies of gif-command media (VM only)
 media/
+
+# Local assistant files
+CLAUDE.md
+.claude/

@@ -8,6 +8,7 @@ exports.prefixSlashCommands = void 0;
  */
 const discord_js_1 = require("discord.js");
 const queries_js_1 = require("../../db/queries.js");
+const palRoles_js_1 = require("../../services/palRoles.js");
 const prefixBridge_js_1 = require("./prefixBridge.js");
 const words = (s) => (s ?? '').trim().split(/\s+/).filter(Boolean);
 const ADMIN = discord_js_1.PermissionFlagsBits.ManageGuild;
@@ -57,13 +58,15 @@ const standings = {
         return (0, prefixBridge_js_1.runPrefixCommand)(i, ['standings', ...(view && view !== 'conference' ? [view] : [])]);
     },
 };
-const gameday = {
-    data: new discord_js_1.SlashCommandBuilder().setName('gameday').setDescription('Toggle the Gameday ping role'),
-    execute: i => (0, prefixBridge_js_1.runPrefixCommand)(i, ['gameday'], { ephemeral: true }),
-};
-const rewards = {
-    data: new discord_js_1.SlashCommandBuilder().setName('rewards').setDescription('Toggle rewards check-in reminders'),
-    execute: i => (0, prefixBridge_js_1.runPrefixCommand)(i, ['rewards'], { ephemeral: true }),
+const PERSONAL_ROLES = new Set(['gameday', 'rewards']);
+const role = {
+    data: new discord_js_1.SlashCommandBuilder().setName('role').setDescription('Toggle a role on yourself (run it again to take it off)')
+        .addStringOption(o => o.setName('role').setDescription('Pal roles: one at a time').setRequired(true)
+        .addChoices({ name: 'Gameday pings', value: 'gameday' }, { name: 'Rewards check-in reminders', value: 'rewards' }, ...palRoles_js_1.PAL_ROLES.map(p => ({ name: `${p.name} (name color)`, value: p.key })))),
+    execute: i => {
+        const key = i.options.getString('role', true);
+        return (0, prefixBridge_js_1.runPrefixCommand)(i, ['role', key], { ephemeral: PERSONAL_ROLES.has(key) });
+    },
 };
 const follow = {
     data: new discord_js_1.SlashCommandBuilder().setName('follow').setDescription('Get DMs about a player or a member')
@@ -167,7 +170,7 @@ const hsc = {
     execute: i => (0, prefixBridge_js_1.runPrefixCommand)(i, ['hsc']),
 };
 exports.prefixSlashCommands = [
-    help, schedule, player, standings, gameday, rewards,
+    help, schedule, player, standings, role,
     follow, unfollow, following, followers, remind, reminders,
     sim, hsc,
     gameArg('toi', 'Post the time-on-ice chart and lines (admin)'),

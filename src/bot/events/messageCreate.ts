@@ -2,6 +2,7 @@ import { Message, TextChannel, EmbedBuilder, ActionRowBuilder, ButtonBuilder, Bu
 import type { Client, User } from 'discord.js';
 import { getGuildConfig, createReminder, cancelReminder, countUserReminders, getUserReminders } from '../../db/queries.js';
 import { parseTime } from '../../services/parseTime.js';
+import { ensurePalRoles, PAL_ROLES, planPalToggle, resolvePalRole } from '../../services/palRoles.js';
 import { DateTime } from 'luxon';
 import * as nextCmd from '../commands/next.js';
 import * as watchCmd from '../commands/watch.js';
@@ -44,7 +45,7 @@ export function registerMessageHandler(client: Client): void {
 export const PREFIX_COMMANDS = [
   'tusky', 'help', 'next', 'watch', 'replay', 'stats', 'gif', 'feed', 'sim', 'gameday', 'rewards',
   'follow', 'unfollow', 'following', 'followers', 'toi', 'meter', 'hsc', 'player', 'standings',
-  'schedule', 'hof', 'remind', 'reminders', 'ask',
+  'schedule', 'hof', 'remind', 'reminders', 'ask', 'role',
 ] as const;
 
 /**
@@ -80,6 +81,9 @@ export async function dispatchPrefixCommand(message: Message, command: string, a
       break;
     case 'gameday':
       await handlePrefixGameday(message);
+      break;
+    case 'role':
+      await handlePrefixRole(message, args);
       break;
     case 'rewards':
       await handlePrefixRewards(message);
@@ -192,7 +196,8 @@ function buildHelpPages(gifKeysText: string): EmbedBuilder[] {
         { name: 'Stats', value: '`!stats [category]` - Team stat leaders (top 5)\n`!stats [category] on [date]` - Game-specific leaders\n`!stats help` - List all stat categories', inline: false },
         { name: 'Player Lookup', value: '`!player <name>` - Player stats, bio, and last 5 games', inline: false },
         { name: 'Standings', value: '`!standings` - Your conference playoff picture\n`!standings league` - Top 16 NHL teams\n`!standings west` / `!standings east` - By conference', inline: false },
-        { name: 'Notifications', value: '`!gameday` - Toggle gameday ping role\n`!rewards` - Toggle rewards check-in reminders (private #rewards channel)\n`!follow <player>` - DM me when a Utah player scores, assists, or is first star\n`!follow @member` - DM me when their post makes the Hall of Fame\n`!unfollow` / `!following` / `!followers` - Manage follows (`!follow off` to block followers)', inline: false },
+        { name: 'Roles', value: '`!role gameday` - Get pinged when games start\n`!role rewards` - Rewards check-in reminders (private #rewards channel)\n`!role positivity` / `!role pragmatism` / `!role negativity` - Pick a name color (one at a time)\nRun any of them again to take the role off. `!role` lists them.', inline: false },
+        { name: 'Follows', value: '`!follow <player>` - DM me when a Utah player scores, assists, or is first star\n`!follow @member` - DM me when their post makes the Hall of Fame\n`!unfollow` / `!following` / `!followers` - Manage follows (`!follow off` to block followers)', inline: false },
         { name: 'Reminders', value: '`!remind <time> <message>` — Set a reminder\n`!remind <time> <message> --dm` — Remind via DM\n`!reminders` — List your reminders\n`!remind cancel <id>` — Cancel a reminder', inline: false },
       )
       .setFooter({ text: 'Page 1/3 — Use buttons to navigate' })
@@ -722,6 +727,54 @@ async function handlePrefixSchedule(message: Message, args: string[]): Promise<v
   await message.reply({ embeds: [embed] });
 }
 
+const ROLE_LIST = [
+  ...PAL_ROLES.map(p => `${p.emoji} \`!role ${p.key}\` - ${p.name} name color (one pal at a time)`),
+  '📣 `!role gameday` - Get pinged when games start',
+  '🎁 `!role rewards` - Mammoth app check-in reminders',
+].join('\n');
+
+/**
+ * `!role <key>`: toggle a self-serve role. Gameday and rewards are plain toggles; the pal color
+ * roles allow one at a time, and your current one again removes it.
+ */
+async function handlePrefixRole(message: Message, args: string[]): Promise<void> {
+  const member = message.member;
+  if (!member) {
+    await message.reply('Could not find your member information.');
+    return;
+  }
+  const input = args.slice(1).join(' ');
+  const key = input.toLowerCase().replace(/[^a-z]/g, '');
+  if (key === 'gameday') return handlePrefixGameday(message);
+  if (key === 'rewards' || key === 'reward') return handlePrefixRewards(message);
+  const pal = input ? resolvePalRole(input) : null;
+  if (!pal) {
+    const intro = input ? `There's no \`${input}\` role. Pick one (run it again to take it off):` : 'Pick a role (run it again to take it off):';
+    await message.reply({ content: `${intro}\n${ROLE_LIST}`, allowedMentions: { parse: [], repliedUser: false } });
+    return;
+  }
+  if (!message.guild!.members.me?.permissions.has('ManageRoles')) {
+    await message.reply("I don't have permission to manage roles here. Ask an admin to give me Manage Roles.");
+    return;
+  }
+
+  try {
+    const roles = await ensurePalRoles(message.guild!);
+    const heldKeys = PAL_ROLES.filter(p => member.roles.cache.has(roles.get(p.key)!.id)).map(p => p.key);
+    const plan = planPalToggle(heldKeys, pal);
+    if (plan.remove.length) await member.roles.remove(plan.remove.map(p => roles.get(p.key)!), '!role');
+    if (plan.add) await member.roles.add(roles.get(plan.add.key)!, '!role');
+
+    const switchedFrom = plan.add && plan.remove.length ? ` (bye, ${plan.remove.map(p => p.name).join(', ')})` : '';
+    await message.reply(plan.add
+      ? `${pal.emoji} You're a **${pal.name}** now${switchedFrom}.`
+      : `Took off **${pal.name}**. No pal role for you now.`);
+  } catch (error) {
+    logger.error({ error, guildId: message.guild!.id }, 'Pal role toggle failed');
+    await message.reply("Couldn't change your role. My role might be below the pal roles; ask an admin to check.");
+  }
+}
+
 async function handlePrefixGameday(message: Message): Promise<void> {
   const { upsertGuildConfig } = await import('../../db/queries.js');
 
@@ -820,7 +873,7 @@ async function handlePrefixRewards(message: Message): Promise<void> {
     } else {
       await member.roles.add(role);
       const where = channel ? ` in <#${channel.id}>` : '';
-      await message.reply(`Added the **${role.name}** role! You'll be reminded to check in${where} at puck drop and every 45 minutes during games.`);
+      await message.reply(`Added the **${role.name}** role! You'll be reminded to check in${where} at the listed start time and every 45 minutes during games.`);
     }
   } catch (error) {
     logger.error({ error }, 'Failed to toggle Rewards role');

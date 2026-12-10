@@ -107,7 +107,7 @@ After inviting Tusky, you need to tell it which channels to use. Run these slash
 
 Tusky supports both slash commands (`/command`) and prefix commands (`!command`). Prefix commands are enabled by default -- if you only want slash commands, set `command_mode` to `slash_only`.
 
-Every command works both ways: `!standings west` and `/standings view:west` run the same code. Type `/` in Discord to browse all commands with descriptions. Player names (`/player`, `/follow player`), the players you follow (`/unfollow player`) and gif keys autocomplete as you type. `/g` is the short way to post a gif: pick it, start typing the key, press Enter (same as `/gif play` or `!key`). Admin-only slash commands (`/feed`, `/hof`, `/ask`, `/sim`, `/toi`, `/meter`, `/hsc`) are hidden from members without Manage Server; `/feed`, `/hof` and `/ask` take the same arguments as their `!` versions in one `args` box. Personal commands (follows, reminders, `/gameday`, `/rewards`) reply only to you.
+Every command works both ways: `!standings west` and `/standings view:west` run the same code. Type `/` in Discord to browse all commands with descriptions. Player names (`/player`, `/follow player`), the players you follow (`/unfollow player`) and gif keys autocomplete as you type. `/g` is the short way to post a gif: pick it, start typing the key, press Enter (same as `/gif play` or `!key`). Admin-only slash commands (`/feed`, `/hof`, `/ask`, `/sim`, `/toi`, `/meter`, `/hsc`) are hidden from members without Manage Server; `/feed`, `/hof` and `/ask` take the same arguments as their `!` versions in one `args` box. Personal commands (follows, reminders, and `/role` for gameday or rewards) reply only to you.
 
 Mistype a `!` command or gif key (`!standigns`, `!gaol`) and Tusky suggests the closest match.
 
@@ -183,8 +183,10 @@ Look up team stat leaders for the current season or for a specific game.
 
 | Command | What it does |
 |---------|-------------|
-| `!gameday` | Toggle the Gameday role on yourself |
-| `!rewards` | Toggle the Rewards role (check-in reminders in the private #rewards channel) |
+| `!role` | List the roles you can give yourself |
+| `!role gameday` | Toggle the Gameday role on yourself |
+| `!role rewards` | Toggle the Rewards role (check-in reminders in the private #rewards channel) |
+| `!role positivity` / `pragmatism` / `negativity` | Toggle a pal role, which colors your name (one at a time) |
 | `!follow <player>` | DM me when this Utah player scores, gets an assist, or is named first star (name, last name or jersey number; up to 5) |
 | `!unfollow <player>` | Stop following a player |
 | `!follow @member` | DM me when this member's post makes the Hall of Fame (up to 5 per server) |
@@ -195,9 +197,13 @@ Look up team stat leaders for the current season or for a specific game.
 | `!followers` | See how many people follow you, and who |
 | `!follow off` / `!follow on` | Stop anyone following you (removes current followers) / allow it again |
 
-When you have the **Gameday** role, you'll be pinged when games start. Use `!gameday` again to remove the role and stop getting pinged.
+When you have the **Gameday** role, you'll be pinged when games start. Use `!role gameday` again to remove the role and stop getting pinged.
 
-With the **Rewards** role, you get access to a private `#rewards` channel where Tusky pings you to do your check-in at the listed start time (when the Mammoth app opens check-in and pregame questions, usually a few minutes before puck drop) and every 45 minutes after that until the game ends. During the season there's also a daily reminder at 5pm Mountain time. Use `!rewards` again to opt out. Tusky creates the `#rewards` channel (visible only to the role) if it doesn't exist.
+With the **Rewards** role, you get access to a private `#rewards` channel where Tusky pings you to do your check-in at the listed start time (when the Mammoth app opens check-in and pregame questions, usually a few minutes before puck drop) and every 45 minutes after that until the game ends. During the season there's also a daily reminder at 5pm Mountain time. Use `!role rewards` again to opt out. Tusky creates the `#rewards` channel (visible only to the role) if it doesn't exist.
+
+**Pal roles** are just for fun: **Positivity Pal** (green), **Pragmatism Pal** (purple) and **Negativity Pal** (orange) color your name. You can have one at a time: picking another swaps it, and running your current one again takes it off. Short forms work too (`!role pos`, `!role prag`, `!role neg`). Tusky creates any missing pal roles right under the Moderator role (Positivity on top), so the pal color shows over other member colors but not over the mods'. Admins can move them afterwards; Tusky won't move them back.
+
+The old `!gameday` and `!rewards` commands still work as shortcuts.
 
 The bot will automatically create the "Gameday" role if it doesn't exist (requires Manage Roles permission).
 
@@ -391,7 +397,7 @@ Goals are posted after a configurable delay (default 30 seconds) to protect peop
 
 Tusky posts notifications when games and periods start:
 
-**Game Start** -- When the game begins, Tusky posts a "Game is starting!" embed showing both teams with their season records (e.g., "UTA (25-15-5) vs EDM (30-10-3)") and pings the `@Gameday` role. Users can opt in/out of these pings with the `!gameday` command.
+**Game Start** -- When the game begins, Tusky posts a "Game is starting!" embed showing both teams with their season records (e.g., "UTA (25-15-5) vs EDM (30-10-3)") and pings the `@Gameday` role. Users can opt in/out of these pings with `!role gameday`.
 
 **Period Notifications** -- At the start of Period 2, Period 3, Overtime, and Shootout, Tusky posts an embed like "Period 2 is starting!" These do NOT ping anyone -- they're just informational.
 

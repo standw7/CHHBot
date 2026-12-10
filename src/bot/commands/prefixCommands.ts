@@ -10,6 +10,7 @@ import {
   type ChatInputCommandInteraction,
 } from 'discord.js';
 import { getGuildConfig } from '../../db/queries.js';
+import { PAL_ROLES } from '../../services/palRoles.js';
 import { runPrefixCommand } from './prefixBridge.js';
 
 export interface SlashCommand {
@@ -81,14 +82,20 @@ const standings: SlashCommand = {
   },
 };
 
-const gameday: SlashCommand = {
-  data: new SlashCommandBuilder().setName('gameday').setDescription('Toggle the Gameday ping role'),
-  execute: i => runPrefixCommand(i, ['gameday'], { ephemeral: true }),
-};
+const PERSONAL_ROLES = new Set(['gameday', 'rewards']);
 
-const rewards: SlashCommand = {
-  data: new SlashCommandBuilder().setName('rewards').setDescription('Toggle rewards check-in reminders'),
-  execute: i => runPrefixCommand(i, ['rewards'], { ephemeral: true }),
+const role: SlashCommand = {
+  data: new SlashCommandBuilder().setName('role').setDescription('Toggle a role on yourself (run it again to take it off)')
+    .addStringOption(o => o.setName('role').setDescription('Pal roles: one at a time').setRequired(true)
+      .addChoices(
+        { name: 'Gameday pings', value: 'gameday' },
+        { name: 'Rewards check-in reminders', value: 'rewards' },
+        ...PAL_ROLES.map(p => ({ name: `${p.name} (name color)`, value: p.key })),
+      )),
+  execute: i => {
+    const key = i.options.getString('role', true);
+    return runPrefixCommand(i, ['role', key], { ephemeral: PERSONAL_ROLES.has(key) });
+  },
 };
 
 const follow: SlashCommand = {
@@ -204,7 +211,7 @@ const hsc: SlashCommand = {
 };
 
 export const prefixSlashCommands: SlashCommand[] = [
-  help, schedule, player, standings, gameday, rewards,
+  help, schedule, player, standings, role,
   follow, unfollow, following, followers, remind, reminders,
   sim, hsc,
   gameArg('toi', 'Post the time-on-ice chart and lines (admin)'),
