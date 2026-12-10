@@ -8,10 +8,10 @@ exports.ensurePalRoles = ensurePalRoles;
 exports.PAL_ROLES = [
     { key: 'positivity', name: 'Positivity Pal', color: 0x4caf50, emoji: '🟢', aliases: ['pos', 'positive', 'green'] },
     { key: 'pragmatism', name: 'Pragmatism Pal', color: 0x787ba1, emoji: '🔵', aliases: ['prag', 'pragmatic', 'indigo', 'grayindigo', 'greyindigo', 'blue', 'grayblue', 'greyblue'] },
-    { key: 'negativity', name: 'Negativity Pal', color: 0xd4844a, emoji: '🟠', aliases: ['neg', 'negative', 'orange'] },
+    { key: 'negativity', name: 'Negativity Pal', color: 0xb4975a, emoji: '🟡', aliases: ['neg', 'negative', 'gold', 'vegas', 'vegasgold'] }, // Golden Knights gold
 ];
 const ANCHOR_ROLE_NAME = 'moderator';
-/** `positivity`, `pos`, `Positivity Pal`, `green`, `orange`… → the pal role, or null. */
+/** `positivity`, `pos`, `Positivity Pal`, `green`, `gold`… → the pal role, or null. */
 function resolvePalRole(input) {
     const q = input.toLowerCase().replace(/[^a-z]/g, '').replace(/pal$/, '');
     if (!q)

@@ -9,7 +9,8 @@ describe('resolvePalRole', () => {
     assert.equal(resolvePalRole('positivity'), pos);
     assert.equal(resolvePalRole('PRAG'), prag);
     assert.equal(resolvePalRole('neg'), neg);
-    assert.equal(resolvePalRole('orange'), neg);
+    assert.equal(resolvePalRole('gold'), neg);
+    assert.equal(resolvePalRole('Vegas gold'), neg);
     assert.equal(resolvePalRole('gray-blue'), prag);
     assert.equal(resolvePalRole('gray indigo'), prag);
     assert.equal(resolvePalRole('Positivity Pal'), pos);
