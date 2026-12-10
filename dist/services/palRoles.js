@@ -7,11 +7,11 @@ exports.ensurePalRoles = ensurePalRoles;
 /** Highest first: that's also the order they're stacked in the role list. */
 exports.PAL_ROLES = [
     { key: 'positivity', name: 'Positivity Pal', color: 0x4caf50, emoji: '🟢', aliases: ['pos', 'positive', 'green'] },
-    { key: 'pragmatism', name: 'Pragmatism Pal', color: 0xd4844a, emoji: '🟠', aliases: ['prag', 'pragmatic', 'orange'] },
-    { key: 'negativity', name: 'Negativity Pal', color: 0x7a86d6, emoji: '🔵', aliases: ['neg', 'negative', 'storm', 'slate', 'stormslate'] },
+    { key: 'pragmatism', name: 'Pragmatism Pal', color: 0x6f819b, emoji: '🔵', aliases: ['prag', 'pragmatic', 'steel', 'blue', 'grayblue', 'greyblue'] },
+    { key: 'negativity', name: 'Negativity Pal', color: 0xd4844a, emoji: '🟠', aliases: ['neg', 'negative', 'orange'] },
 ];
 const ANCHOR_ROLE_NAME = 'moderator';
-/** `positivity`, `pos`, `Positivity Pal`, `green`, `storm`… → the pal role, or null. */
+/** `positivity`, `pos`, `Positivity Pal`, `green`, `orange`… → the pal role, or null. */
 function resolvePalRole(input) {
     const q = input.toLowerCase().replace(/[^a-z]/g, '').replace(/pal$/, '');
     if (!q)
