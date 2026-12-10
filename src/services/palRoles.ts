@@ -19,12 +19,12 @@ export interface PalRole {
 export const PAL_ROLES: readonly PalRole[] = [
   { key: 'positivity', name: 'Positivity Pal', color: 0x4caf50, emoji: '🟢', aliases: ['pos', 'positive', 'green'] },
   { key: 'pragmatism', name: 'Pragmatism Pal', color: 0xb0683f, emoji: '🟤', aliases: ['prag', 'pragmatic', 'brown', 'chestnut'] },
-  { key: 'negativity', name: 'Negativity Pal', color: 0x9d6cff, emoji: '🟣', aliases: ['neg', 'negative', 'violet', 'purple'] },
+  { key: 'negativity', name: 'Negativity Pal', color: 0x7c83fd, emoji: '🔵', aliases: ['neg', 'negative', 'indigo', 'storm', 'stormindigo'] },
 ];
 
 const ANCHOR_ROLE_NAME = 'moderator';
 
-/** `positivity`, `pos`, `Positivity Pal`, `green`, `violet`… → the pal role, or null. */
+/** `positivity`, `pos`, `Positivity Pal`, `green`, `indigo`… → the pal role, or null. */
 export function resolvePalRole(input: string): PalRole | null {
   const q = input.toLowerCase().replace(/[^a-z]/g, '').replace(/pal$/, '');
   if (!q) return null;
