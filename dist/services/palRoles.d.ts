@@ -15,7 +15,7 @@ export interface PalRole {
 }
 /** Highest first: that's also the order they're stacked in the role list. */
 export declare const PAL_ROLES: readonly PalRole[];
-/** `positivity`, `pos`, `Positivity Pal`, `green`, `indigo`… → the pal role, or null. */
+/** `positivity`, `pos`, `Positivity Pal`, `green`, `storm`… → the pal role, or null. */
 export declare function resolvePalRole(input: string): PalRole | null;
 export interface PalToggle {
     add: PalRole | null;
