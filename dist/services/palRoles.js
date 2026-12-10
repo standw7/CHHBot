@@ -6,9 +6,9 @@ exports.planPalToggle = planPalToggle;
 exports.ensurePalRoles = ensurePalRoles;
 /** Highest first: that's also the order they're stacked in the role list. */
 exports.PAL_ROLES = [
-    { key: 'positivity', name: 'Positivity Pal', color: 0x2ecc71, emoji: '🟢', aliases: ['pos', 'positive', 'green'] },
-    { key: 'pragmatism', name: 'Pragmatism Pal', color: 0x9b59b6, emoji: '🟣', aliases: ['prag', 'pragmatic', 'purple'] },
-    { key: 'negativity', name: 'Negativity Pal', color: 0xe67e22, emoji: '🟠', aliases: ['neg', 'negative', 'orange'] },
+    { key: 'positivity', name: 'Positivity Pal', color: 0x4caf50, emoji: '🟢', aliases: ['pos', 'positive', 'green'] },
+    { key: 'pragmatism', name: 'Pragmatism Pal', color: 0x9d6cff, emoji: '🟣', aliases: ['prag', 'pragmatic', 'purple'] },
+    { key: 'negativity', name: 'Negativity Pal', color: 0xd9822b, emoji: '🟠', aliases: ['neg', 'negative', 'orange'] },
 ];
 const ANCHOR_ROLE_NAME = 'moderator';
 /** `positivity`, `pos`, `Positivity Pal`, `green`… → the pal role, or null. */
