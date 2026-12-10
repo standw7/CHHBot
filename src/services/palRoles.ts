@@ -18,7 +18,7 @@ export interface PalRole {
 /** Highest first: that's also the order they're stacked in the role list. */
 export const PAL_ROLES: readonly PalRole[] = [
   { key: 'positivity', name: 'Positivity Pal', color: 0x4caf50, emoji: '🟢', aliases: ['pos', 'positive', 'green'] },
-  { key: 'pragmatism', name: 'Pragmatism Pal', color: 0x6f819b, emoji: '🔵', aliases: ['prag', 'pragmatic', 'steel', 'blue', 'grayblue', 'greyblue'] },
+  { key: 'pragmatism', name: 'Pragmatism Pal', color: 0x787ba1, emoji: '🔵', aliases: ['prag', 'pragmatic', 'indigo', 'grayindigo', 'greyindigo', 'blue', 'grayblue', 'greyblue'] },
   { key: 'negativity', name: 'Negativity Pal', color: 0xd4844a, emoji: '🟠', aliases: ['neg', 'negative', 'orange'] },
 ];
 
