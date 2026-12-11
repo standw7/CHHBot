@@ -1,10 +1,24 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
 import { ASK_NICKNAMES_SCHEMA, ASK_PRESET_TEXT_FIXES, fixSeededAskPresets, type SqlDb } from '../../db/askMigrations.js';
 import { STARTER_PRESETS } from './presets.js';
 
-// better-sqlite3 may not be built on a dev machine; node:sqlite has the same prepare/run/exec shape.
+// Tusky runs on better-sqlite3 (Node 20 in production and CI). It may not be built for a newer
+// dev machine's Node, so fall back to node:sqlite there; both have the same prepare/run/exec shape.
+type TestDb = {
+  exec(sql: string): unknown;
+  prepare(sql: string): { run(...params: unknown[]): unknown; all(...params: unknown[]): unknown[] };
+};
+
+function openMemoryDb(): TestDb {
+  try {
+    const Database = require('better-sqlite3');
+    return new Database(':memory:');
+  } catch {
+    const { DatabaseSync } = require('node:sqlite');
+    return new DatabaseSync(':memory:');
+  }
+}
 
 const ASK_PRESETS_DDL = `
   CREATE TABLE ask_presets (
@@ -12,8 +26,8 @@ const ASK_PRESETS_DDL = `
     exact_only INTEGER NOT NULL DEFAULT 0, created_by TEXT, created_at TEXT NOT NULL
   );`;
 
-function freshDb(): DatabaseSync {
-  const db = new DatabaseSync(':memory:');
+function freshDb(): TestDb {
+  const db = openMemoryDb();
   db.exec(ASK_PRESETS_DDL);
   return db;
 }
