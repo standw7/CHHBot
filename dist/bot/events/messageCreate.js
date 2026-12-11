@@ -198,7 +198,7 @@ function buildHelpPages(gifKeysText) {
     pages.push(new discord_js_1.EmbedBuilder()
         .setTitle('Tusky Commands — Admin')
         .setColor(0x006847)
-        .addFields({ name: 'Gif Management', value: '`!gif add <k> url:<u>` - Add gif to a key (or attach a file, or reply to a message with media)\n`!gif remove key:<k> <#>` - Remove gif\n`!gif list key:<k>` - List URLs for a key\n`!gif keys` - List all registered keys\n`!gif delete <k>` / `!gif rename <old> to <new>` - Manage Server only\nAdd/remove also work for the gif contributor role (`/config set gif_contributor_role`). Changes are posted to `gif_log_channel`.', inline: false }, { name: 'News Feeds', value: '`!feed add <url> [label]` - Add RSS or Twitter feed\n`!feed remove <label>` - Remove a feed\n`!feed list` - List all feeds\n`!feed status` - Check feed health\n`!feed check [label]` - Force-check feeds now\n`!feed reset <label>` - Reset feed tracking', inline: false }, { name: 'Hall of Fame', value: '`!hof` - Show HOF settings\n`!hof threshold <n>` - Set reaction threshold (1-100)\n`!hof update` - Rebuild all existing HOF posts\nTomato Town: `/config set setting:tomato_channel` and `tomato_threshold` (default 8)', inline: false }, { name: 'Ask Tusky', value: '`!ask add <trigger> => <response>` - Add a canned answer (`exact:` prefix = whole message only)\n`!ask list` / `!ask remove <id>` - Manage canned answers\n`!ask misses` - Recent questions that went to the LLM or got deflected\n`/config set setting:ask value:off` - Turn Ask Tusky off', inline: false }, { name: 'Config', value: '`/config show` - View all settings\n`/config set setting:<name> value:<value>` - Change a setting', inline: false }, { name: 'Testing', value: '`!sim` - Run game simulation\n`!sim reset` - Reset simulation data', inline: false })
+        .addFields({ name: 'Gif Management', value: '`!gif add <k> url:<u>` - Add gif to a key (or attach a file, or reply to a message with media)\n`!gif remove <k> <#>` - Remove gif\n`!gif list <k>` - List URLs for a key\n`!gif keys` - List all registered keys\n`!gif delete <k>` / `!gif rename <old> to <new>` - Manage Server only\nAdd/remove also work for the gif contributor role (`/config set gif_contributor_role`). Changes are posted to `gif_log_channel`.', inline: false }, { name: 'News Feeds', value: '`!feed add <url> [label]` - Add RSS or Twitter feed\n`!feed remove <label>` - Remove a feed\n`!feed list` - List all feeds\n`!feed status` - Check feed health\n`!feed check [label]` - Force-check feeds now\n`!feed reset <label>` - Reset feed tracking', inline: false }, { name: 'Hall of Fame', value: '`!hof` - Show HOF settings\n`!hof threshold <n>` - Set reaction threshold (1-100)\n`!hof update` - Rebuild all existing HOF posts\nTomato Town: `/config set setting:tomato_channel` and `tomato_threshold` (default 8)', inline: false }, { name: 'Ask Tusky', value: '`!ask add <trigger> => <response>` - Add a canned answer (`exact:` prefix = whole message only)\n`!ask list` / `!ask remove <id>` - Manage canned answers\n`!ask misses` - Recent questions that went to the LLM or got deflected\n`/config set setting:ask value:off` - Turn Ask Tusky off', inline: false }, { name: 'Config', value: '`/config show` - View all settings\n`/config set setting:<name> value:<value>` - Change a setting', inline: false }, { name: 'Testing', value: '`!sim` - Run game simulation\n`!sim reset` - Reset simulation data', inline: false })
         .setFooter({ text: 'Page 3/3 — Use buttons to navigate' }));
     return pages;
 }
@@ -1263,8 +1263,8 @@ async function handlePrefixGif(message, key, numberArg) {
 }
 async function handlePrefixGifAdmin(message, args) {
     // !gif add <key> [url:<url>]   (or a file attached, or as a reply to a message with media)
-    // !gif remove key:<key> <#> | url:<url>
-    // !gif list key:<key> | !gif keys
+    // !gif remove <key> <#> | <key> url:<url>   (`key:<key>` still works)
+    // !gif list <key> | !gif keys
     // !gif delete <key> | !gif rename <old> to <new>   (Manage Server only)
     const { listGifKeys, listGifUrlsForKey } = await import('../../db/queries.js');
     const { addGifEntry, removeGifEntry, removeGifEntryByNumber, parseListNumber, deleteGifKeyAndMedia, uploadLimitBytes, MediaError, ADD_REPLIES, normalizeGifKey } = await import('../../services/media.js');
@@ -1274,7 +1274,7 @@ async function handlePrefixGifAdmin(message, args) {
     const actorId = message.author.id;
     const access = memberGifAccess(message.member, message.member?.permissions, guildId);
     if (!sub) {
-        await message.reply('Usage: `!gif add <key> url:<url>` (or attach a file, or reply to a message with media) | `!gif remove key:<key> <#>` | `!gif list key:<key>` | `!gif keys`');
+        await message.reply('Usage: `!gif add <key> url:<url>` (or attach a file, or reply to a message with media) | `!gif remove <key> <#>` | `!gif list <key>` | `!gif keys`');
         return;
     }
     if (sub === 'keys') {
@@ -1331,10 +1331,12 @@ async function handlePrefixGifAdmin(message, args) {
     const fullArgs = args.slice(1).join(' ');
     const keyMatch = fullArgs.match(/key:(\S+)/);
     const urlMatch = fullArgs.match(/url:(\S+)/);
-    const key = keyMatch?.[1] ? normalizeGifKey(keyMatch[1]) || undefined : undefined;
+    // `key:` is optional: `!gif list goal` / `!gif remove goal 3` take the first word as the key
+    const positional = args[1] && !/^(url:|#?\d+$)/i.test(args[1]) ? normalizeGifKey(args[1]) : '';
+    const key = (keyMatch?.[1] ? normalizeGifKey(keyMatch[1]) : positional) || undefined;
     if (sub === 'list') {
         if (!key) {
-            await message.reply('Usage: `!gif list key:<key>`');
+            await message.reply('Usage: `!gif list <key>`');
             return;
         }
         const entries = listGifUrlsForKey(guildId, key);
@@ -1354,8 +1356,7 @@ async function handlePrefixGifAdmin(message, args) {
     const url = urlMatch?.[1];
     const onRemoved = (entries) => logGifAction(message.client, guildId, actorId, { kind: 'remove', entries });
     if (sub === 'add') {
-        // `key:` is optional for add: `!gif add goal` works too
-        const addKey = key ?? (args[1] ? normalizeGifKey(args[1]) || undefined : undefined);
+        const addKey = key;
         const usage = 'Usage: `!gif add <key> url:<url>`, `!gif add <key>` with a file attached, or reply to a message with media using `!gif add <key>`';
         if (!addKey || addKey.startsWith('url:')) {
             await message.reply(usage);
@@ -1403,12 +1404,12 @@ async function handlePrefixGifAdmin(message, args) {
     else if (sub === 'remove') {
         const number = parseListNumber(args.slice(1));
         if (!key || (!url && !number)) {
-            await message.reply('Usage: `!gif remove key:<key> <#>` (the number from `!gif list key:<key>`), or `!gif remove key:<key> url:<url>`');
+            await message.reply('Usage: `!gif remove <key> <#>` (the number from `!gif list <key>`), or `!gif remove <key> url:<url>`');
             return;
         }
         if (number) {
             const removed = await removeGifEntryByNumber(guildId, key, number, onRemoved);
-            await message.reply(removed ? `Removed #${number} from **${key}** (<${removed.url}>).` : `**${key}** has no #${number}. Check \`!gif list key:${key}\`.`);
+            await message.reply(removed ? `Removed #${number} from **${key}** (<${removed.url}>).` : `**${key}** has no #${number}. Check \`!gif list ${key}\`.`);
             return;
         }
         const removed = await removeGifEntry(guildId, key, url, onRemoved);

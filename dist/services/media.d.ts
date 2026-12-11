@@ -59,7 +59,7 @@ export declare function removeGifEntry(guildId: string, key: string, url: string
  * `!gif add <pain>` or `[pain]` makes the key `pain` (triggered by `!pain`).
  */
 export declare function normalizeGifKey(raw: string): string;
-/** The list number in `!gif remove key:goal 3` (or `#3`), or null if there isn't one. */
+/** The list number in `!gif remove goal 3` (or `#3`), or null if there isn't one. */
 export declare function parseListNumber(args: string[]): number | null;
 /** Entry shown as number `n` (1-based) in the list command, or null if out of range. */
 export declare function entryForListNumber<T>(entries: T[], n: number): T | null;

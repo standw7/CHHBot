@@ -226,7 +226,7 @@ export function normalizeGifKey(raw: string): string {
   return raw.trim().toLowerCase().replace(/[<>\[\]{}"'`]/g, '').trim();
 }
 
-/** The list number in `!gif remove key:goal 3` (or `#3`), or null if there isn't one. */
+/** The list number in `!gif remove goal 3` (or `#3`), or null if there isn't one. */
 export function parseListNumber(args: string[]): number | null {
   const token = args.find(a => /^#?\d+$/.test(a));
   const n = token ? parseInt(token.replace('#', ''), 10) : NaN;

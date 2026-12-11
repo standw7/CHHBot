@@ -286,10 +286,10 @@ There's a 5-second cooldown per person per command to prevent spam.
 
 Prefix versions also work:
 ```
-!gif add key:goal url:https://tenor.com/view/utah-hockey-club-utah-mammoth-utah-nhl-utah-mammoth-goal-utah-goal-gif-18168794736940957112
-!gif remove key:goal 3
-!gif remove key:goal url:https://tenor.com/view/utah-hockey-club-utah-mammoth-utah-nhl-utah-mammoth-goal-utah-goal-gif-18168794736940957112
-!gif list key:goal
+!gif add goal url:https://tenor.com/view/utah-hockey-club-utah-mammoth-utah-nhl-utah-mammoth-goal-utah-goal-gif-18168794736940957112
+!gif remove goal 3
+!gif remove goal url:https://tenor.com/view/utah-hockey-club-utah-mammoth-utah-nhl-utah-mammoth-goal-utah-goal-gif-18168794736940957112
+!gif list goal
 !gif keys
 ```
 
@@ -334,10 +334,11 @@ These require the **Manage Server** permission in Discord.
 | `/config set setting:<name> value:<value>` | Change a bot setting |
 | `/config show` | View all current settings |
 | `!<key> <#>` | Post a specific gif by its number in `!gif list` (e.g. `!haytin 4`) |
-| `!gif add key:<key> url:<url>` | Add media to a command (or attach a file instead of `url:`) |
+| `!gif add <key> url:<url>` | Add media to a command (or attach a file instead of `url:`) |
 | `!gif add <key>` (as a reply) | Add every image/gif/video/audio in the replied-to message to `<key>` (`key:` prefix optional) |
-| `!gif remove key:<key> <#>` | Remove media by its number from `!gif list` |
-| `!gif remove key:<key> url:<url>` | Remove media from a command by URL |
+| `!gif remove <key> <#>` | Remove media by its number from `!gif list` |
+| `!gif remove <key> url:<url>` | Remove media from a command by URL |
+| `!gif list <key>` | List the media in a key, numbered (`key:` prefix optional everywhere) |
 | `!gif delete <key>` / `!gif rename <old> to <new>` | Delete or rename a whole key (Manage Server only) |
 
 ### Gif contributors and the gif log
