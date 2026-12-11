@@ -270,7 +270,7 @@ describe('firstSentence', () => {
     assert.equal(firstSentence('Trash? Says someone who still shoots with their eyes closed. Weak.'), 'Trash? Says someone who still shoots with their eyes closed.');
   });
   test('leaves a single sentence alone', () => {
-    assert.equal(firstSentence('Skates like the Zamboni is chasing them'), 'Skates like the Zamboni is chasing them');
+    assert.equal(firstSentence('Skates like the Zammoth is chasing them'), 'Skates like the Zammoth is chasing them');
   });
   test('sanitizeAnswer flattens line breaks and trims to one sentence', () => {
     assert.equal(sanitizeAnswer('They sit fourth in the Central.\n\nThey host Dallas next.'), 'They sit fourth in the Central.');

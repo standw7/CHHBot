@@ -209,7 +209,7 @@ exports.OFF_DAY_PHRASES = [
     'No game tonight. Go make a sandwich worthy of a playoff run.',
     'Off night. Refresh the standings like it will change anything.',
     'No puck drop. Do some laundry before your jersey becomes a biohazard.',
-    'Rest day. Even the Zamboni is taking it easy.',
+    'Rest day. Even the Zammoth is taking it easy.',
     'No game. Text a friend who isn\'t in this server.',
     'Off day. Go outside, the sun misses you.',
     'Nothing on tonight. Practice your celly in the mirror.',
