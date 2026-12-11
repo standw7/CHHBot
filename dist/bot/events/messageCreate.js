@@ -12,6 +12,7 @@ const parseTime_js_1 = require("../../services/parseTime.js");
 const palRoles_js_1 = require("../../services/palRoles.js");
 const luxon_1 = require("luxon");
 const pino_1 = __importDefault(require("pino"));
+const chunkLines_js_1 = require("../../services/chunkLines.js");
 const logger = (0, pino_1.default)({ name: 'prefix-commands' });
 // Cooldown tracking for prefix gif commands
 const cooldowns = new Map();
@@ -1181,29 +1182,7 @@ async function handlePrefixHof(message, args) {
                     .slice(0, 20)
                     .map((c) => `#${c.channelName} — ${c.topCount} reactions — ${c.message.url}`);
                 const hint = `Run \`!hof scan ${dateArg} go\` to post them.`;
-                // Discord caps messages at 2000 chars; chunk well under that so we never hit 50035.
-                const chunks = [];
-                let current = '';
-                for (const line of [header, ...bodyLines, hint]) {
-                    const withLine = current ? `${current}\n${line}` : line;
-                    if (withLine.length > 1900 && current) {
-                        chunks.push(current);
-                        current = line;
-                    }
-                    else {
-                        current = withLine;
-                    }
-                }
-                if (current)
-                    chunks.push(current);
-                for (let i = 0; i < chunks.length; i++) {
-                    if (i === 0) {
-                        await message.reply(chunks[i]);
-                    }
-                    else if (message.channel.isSendable()) {
-                        await message.channel.send(chunks[i]);
-                    }
-                }
+                await replyInChunks(message, (0, chunkLines_js_1.chunkLines)([header, ...bodyLines, hint]));
                 return;
             }
             let toPost = candidates;
@@ -1363,8 +1342,8 @@ async function handlePrefixGifAdmin(message, args) {
             await message.reply(`No media for **${key}**.`);
             return;
         }
-        const list = entries.map((e, i) => `${i + 1}. ${e.file_path ? '📁 ' : ''}${e.url}`).join('\n');
-        await message.reply(`**${key}** (${entries.length}, 📁 = saved copy):\n${list}`);
+        const lines = entries.map((e, i) => `${i + 1}. ${e.file_path ? '📁 ' : ''}${e.url}`);
+        await replyInChunks(message, (0, chunkLines_js_1.chunkLines)([`**${key}** (${entries.length}, 📁 = saved copy):`, ...lines]));
         return;
     }
     // Admins and gif contributors from here
@@ -1560,5 +1539,14 @@ async function handlePrefixReminders(message) {
         .setColor(0x006847)
         .setFooter({ text: 'Cancel with: !remind cancel <id>' });
     await message.reply({ embeds: [embed] });
+}
+/** Replies with the first chunk and sends the rest to the same channel. */
+async function replyInChunks(message, chunks) {
+    for (let i = 0; i < chunks.length; i++) {
+        if (i === 0)
+            await message.reply(chunks[i]);
+        else if (message.channel.isSendable())
+            await message.channel.send(chunks[i]);
+    }
 }
 //# sourceMappingURL=messageCreate.js.map

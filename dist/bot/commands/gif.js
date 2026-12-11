@@ -7,6 +7,7 @@ exports.playGif = playGif;
 const discord_js_1 = require("discord.js");
 const queries_js_1 = require("../../db/queries.js");
 const gifLog_js_1 = require("../../services/gifLog.js");
+const chunkLines_js_1 = require("../../services/chunkLines.js");
 const media_js_1 = require("../../services/media.js");
 exports.data = new discord_js_1.SlashCommandBuilder()
     .setName('gif')
@@ -159,8 +160,11 @@ async function handleList(interaction, guildId) {
         await interaction.reply({ content: `No media registered for **${key}**.`, ephemeral: true });
         return;
     }
-    const list = entries.map((e, i) => `${i + 1}. ${e.file_path ? '📁 ' : ''}${e.url}`).join('\n');
-    await interaction.reply({ content: `**${key}** (${entries.length} items, 📁 = saved copy):\n${list}`, ephemeral: true });
+    const lines = entries.map((e, i) => `${i + 1}. ${e.file_path ? '📁 ' : ''}${e.url}`);
+    const [first, ...rest] = (0, chunkLines_js_1.chunkLines)([`**${key}** (${entries.length} items, 📁 = saved copy):`, ...lines]);
+    await interaction.reply({ content: first, ephemeral: true });
+    for (const chunk of rest)
+        await interaction.followUp({ content: chunk, ephemeral: true });
 }
 async function handleKeys(interaction, guildId) {
     const keys = (0, queries_js_1.listGifKeys)(guildId);

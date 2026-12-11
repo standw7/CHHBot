@@ -8,6 +8,7 @@ import * as nextCmd from '../commands/next.js';
 import * as watchCmd from '../commands/watch.js';
 import * as replayCmd from '../commands/replay.js';
 import pino from 'pino';
+import { chunkLines } from '../../services/chunkLines.js';
 
 const logger = pino({ name: 'prefix-commands' });
 
@@ -1328,27 +1329,7 @@ async function handlePrefixHof(message: Message, args: string[]): Promise<void> 
           .map((c) => `#${c.channelName} — ${c.topCount} reactions — ${c.message.url}`);
         const hint = `Run \`!hof scan ${dateArg} go\` to post them.`;
 
-        // Discord caps messages at 2000 chars; chunk well under that so we never hit 50035.
-        const chunks: string[] = [];
-        let current = '';
-        for (const line of [header, ...bodyLines, hint]) {
-          const withLine = current ? `${current}\n${line}` : line;
-          if (withLine.length > 1900 && current) {
-            chunks.push(current);
-            current = line;
-          } else {
-            current = withLine;
-          }
-        }
-        if (current) chunks.push(current);
-
-        for (let i = 0; i < chunks.length; i++) {
-          if (i === 0) {
-            await message.reply(chunks[i]);
-          } else if (message.channel.isSendable()) {
-            await message.channel.send(chunks[i]);
-          }
-        }
+        await replyInChunks(message, chunkLines([header, ...bodyLines, hint]));
         return;
       }
 
@@ -1520,8 +1501,8 @@ async function handlePrefixGifAdmin(message: Message, args: string[]): Promise<v
       await message.reply(`No media for **${key}**.`);
       return;
     }
-    const list = entries.map((e, i) => `${i + 1}. ${e.file_path ? '📁 ' : ''}${e.url}`).join('\n');
-    await message.reply(`**${key}** (${entries.length}, 📁 = saved copy):\n${list}`);
+    const lines = entries.map((e, i) => `${i + 1}. ${e.file_path ? '📁 ' : ''}${e.url}`);
+    await replyInChunks(message, chunkLines([`**${key}** (${entries.length}, 📁 = saved copy):`, ...lines]));
     return;
   }
 
@@ -1743,4 +1724,12 @@ async function handlePrefixReminders(message: Message): Promise<void> {
     .setFooter({ text: 'Cancel with: !remind cancel <id>' });
 
   await message.reply({ embeds: [embed] });
+}
+
+/** Replies with the first chunk and sends the rest to the same channel. */
+async function replyInChunks(message: Message, chunks: readonly string[]): Promise<void> {
+  for (let i = 0; i < chunks.length; i++) {
+    if (i === 0) await message.reply(chunks[i]);
+    else if (message.channel.isSendable()) await message.channel.send(chunks[i]);
+  }
 }

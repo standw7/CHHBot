@@ -6,6 +6,7 @@ import {
 import { listGifKeys, listGifUrlsForKey } from '../../db/queries.js';
 import { memberGifAccess, logGifAction, CONTRIBUTOR_DENIED } from '../../services/gifLog.js';
 import type { GifCommand } from '../../db/models.js';
+import { chunkLines } from '../../services/chunkLines.js';
 import { normalizeGifKey, entryForListNumber, addGifEntry, removeGifEntry, removeGifEntryByNumber, buildMediaMessage, uploadLimitBytes, MediaError, ADD_REPLIES } from '../../services/media.js';
 
 export const data = new SlashCommandBuilder()
@@ -184,8 +185,10 @@ async function handleList(interaction: ChatInputCommandInteraction, guildId: str
     return;
   }
 
-  const list = entries.map((e, i) => `${i + 1}. ${e.file_path ? '📁 ' : ''}${e.url}`).join('\n');
-  await interaction.reply({ content: `**${key}** (${entries.length} items, 📁 = saved copy):\n${list}`, ephemeral: true });
+  const lines = entries.map((e, i) => `${i + 1}. ${e.file_path ? '📁 ' : ''}${e.url}`);
+  const [first, ...rest] = chunkLines([`**${key}** (${entries.length} items, 📁 = saved copy):`, ...lines]);
+  await interaction.reply({ content: first, ephemeral: true });
+  for (const chunk of rest) await interaction.followUp({ content: chunk, ephemeral: true });
 }
 
 async function handleKeys(interaction: ChatInputCommandInteraction, guildId: string): Promise<void> {
