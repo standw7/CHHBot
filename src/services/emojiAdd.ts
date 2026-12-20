@@ -6,11 +6,21 @@
  * (`<:bluefire:123>`). Tusky never looks an emoji up by name (that could copy, and reveal,
  * emoji from unrelated servers it's in); with no image it shows usage.
  *
+ * Images: a still PNG, JPEG or GIF already within 256 KB goes to Discord unchanged; anything
+ * else (bigger, WebP, AVIF) is converted by `emojiImage.ts` in a capped worker process.
+ *
  * Discord-free so the whole flow is testable: `messageCreate.ts` `handlePrefixEmoji` checks
  * permissions and adapts the message and guild to `EmojiAddRequest` / `EmojiGuild`.
  */
 
 import { PermissionFlagsBits } from 'discord.js';
+import {
+  ANIMATED_PNG_REPLY, BUSY_REPLY, LIMITS, MAX_EMOJI_BYTES, convertForEmoji, isAnimatedPng, sniffImageType,
+  tryAcquireImageSlot, usableAsIs,
+  type ConversionResult,
+} from './emojiImage.js';
+
+export { MAX_EMOJI_BYTES, sniffImageType };
 
 /**
  * Who may add emoji (members, and Tusky itself): Create Expressions, the permission Discord's
@@ -26,8 +36,6 @@ export function canAddEmoji(permissions: { has(permission: bigint): boolean } | 
   return !!permissions && permissions.has(EMOJI_ADD_PERMISSION);
 }
 
-/** Discord's emoji upload limit (256 KiB). */
-export const MAX_EMOJI_BYTES = 256 * 1024;
 
 export type EmojiKey =
   | { kind: 'custom'; name: string; id: string; animated: boolean }
@@ -77,48 +85,101 @@ export function checkEmojiSlots(existing: Array<{ animated: boolean | null }>, a
   return `This server is out of ${animated ? 'animated' : 'static'} emoji slots (${used}/${limit}). Remove one first.`;
 }
 
-export type ImageType = 'png' | 'jpeg' | 'gif' | 'webp';
-
-/** Image type from the file's first bytes (Discord accepts PNG, JPEG, GIF and WebP emoji). */
-export function sniffImageType(data: Uint8Array): ImageType | null {
-  const ascii = (from: number, to: number) => String.fromCharCode(...data.subarray(from, to));
-  if (data.length >= 8 && data[0] === 0x89 && ascii(1, 4) === 'PNG') return 'png';
-  if (data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) return 'jpeg';
-  if (data.length >= 6 && (ascii(0, 6) === 'GIF87a' || ascii(0, 6) === 'GIF89a')) return 'gif';
-  if (data.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'webp';
-  return null;
-}
-
 const kib = (n: number) => `${Math.ceil(n / 1024)} KB`;
-const tooBig = (n: number) => `That image is too big for an emoji (${kib(n)}; Discord's limit is 256 KB).`;
+const MB = 1024 * 1024;
+const tooBigToShrink = (n: number) =>
+  `That image is too big to use (${(n / MB).toFixed(1)} MB; I can shrink images up to ${LIMITS.maxInputBytes / MB} MB).`;
 
-/** Null if the bytes can be an emoji, otherwise a user-facing reason. */
-export function validateEmojiImage(data: Uint8Array): string | null {
-  if (!sniffImageType(data)) return "That isn't a PNG, JPEG, GIF or WebP image.";
-  if (data.length > MAX_EMOJI_BYTES) return tooBig(data.length);
-  return null;
+/** Tusky only downloads from Discord's own file hosts (attachments and emoji). */
+const IMAGE_HOSTS = new Set(['cdn.discordapp.com', 'media.discordapp.net']);
+
+export function isAllowedImageUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && IMAGE_HOSTS.has(u.hostname);
+  } catch {
+    return false;
+  }
 }
 
 export class EmojiError extends Error {}
 
-/** Downloads an emoji image. Throws EmojiError with a user-facing message. */
-export async function downloadEmojiImage(url: string, fetchImpl: typeof fetch = fetch): Promise<Buffer> {
+/**
+ * Content-Length, checked: 'malformed' unless absent or one plain whole number. `encoded` is true
+ * when the body is compressed (Content-Encoding other than identity): the number then counts
+ * encoded bytes, so it's still checked against the cap but never compared with the decoded size.
+ * A number over the cap is returned as-is for the caller to refuse; nothing is allocated here.
+ */
+export function declaredLength(headers: Headers): { value: number | null; encoded: boolean } | 'malformed' {
+  const encoding = headers.get('content-encoding');
+  const encoded = !!encoding && encoding.trim().toLowerCase() !== 'identity';
+  const raw = headers.get('content-length');
+  if (raw === null) return { value: null, encoded };
+  if (!/^\d{1,15}$/.test(raw.trim())) return 'malformed';
+  const n = Number(raw.trim());
+  return Number.isSafeInteger(n) ? { value: n, encoded } : 'malformed';
+}
+
+/**
+ * Downloads a source image from Discord, reading at most `maxBytes` (the body is streamed and
+ * the download stops as soon as it goes over). Throws EmojiError with a user-facing message.
+ */
+export async function downloadSourceImage(url: string, fetchImpl: typeof fetch = fetch, maxBytes = LIMITS.maxInputBytes): Promise<Buffer> {
+  if (!isAllowedImageUrl(url)) throw new EmojiError('I can only use images uploaded to Discord.');
   let res: Response;
   try {
-    res = await fetchImpl(url, { headers: { 'User-Agent': 'Tusky-Discord-Bot/1.0' }, signal: AbortSignal.timeout(15_000) });
+    res = await fetchImpl(url, { headers: { 'User-Agent': 'Tusky-Discord-Bot/1.0' }, signal: AbortSignal.timeout(20_000) });
   } catch {
     throw new EmojiError("Couldn't download that image (timed out or unreachable). Try again in a bit.");
   }
+  if (res.url && !isAllowedImageUrl(res.url)) {
+    await res.body?.cancel().catch(() => undefined);
+    throw new EmojiError('I can only use images uploaded to Discord.');
+  }
   if (!res.ok) {
+    await res.body?.cancel().catch(() => undefined);
     throw new EmojiError(res.status === 404
       ? "That image doesn't exist anymore (the message or emoji may have been deleted)."
       : `Couldn't download that image (HTTP ${res.status}).`);
   }
-  const declared = Number(res.headers.get('content-length') ?? 0);
-  if (declared > MAX_EMOJI_BYTES) throw new EmojiError(tooBig(declared));
-  const data = Buffer.from(await res.arrayBuffer());
-  const problem = validateEmojiImage(data);
-  if (problem) throw new EmojiError(problem);
+  // The length Discord declares, checked before anything is allocated: malformed or over the cap
+  // → refused (compressed or not). An exact plain length sizes the buffer and must match; no
+  // length, or a compressed body, gets one fixed buffer of the cap. Never more than maxBytes of
+  // (decoded) data is read or held.
+  const declared = declaredLength(res.headers);
+  if (declared === 'malformed') {
+    await res.body?.cancel().catch(() => undefined);
+    throw new EmojiError("Couldn't download that image (Discord sent a bad file size). Try again in a bit.");
+  }
+  if (declared.value !== null && declared.value > maxBytes) {
+    await res.body?.cancel().catch(() => undefined);
+    throw new EmojiError(tooBigToShrink(declared.value));
+  }
+  const length = declared.encoded ? null : declared.value;
+  const capacity = length ?? maxBytes;
+  const buffer = Buffer.allocUnsafe(capacity);
+  let total = 0;
+  if (res.body) {
+    const reader = res.body.getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (total + value.length > capacity) {
+          await reader.cancel().catch(() => undefined);
+          throw new EmojiError(length === null ? tooBigToShrink(total + value.length) : "Couldn't download that image (it was bigger than Discord said). Try again in a bit.");
+        }
+        buffer.set(value, total);
+        total += value.length;
+      }
+    } catch (error) {
+      if (error instanceof EmojiError) throw error;
+      throw new EmojiError("Couldn't download that image (the connection dropped). Try again in a bit.");
+    }
+  }
+  if (length !== null && total !== length) throw new EmojiError("Couldn't download that image (it arrived incomplete). Try again in a bit.");
+  const data = buffer.subarray(0, total);
+  if (!sniffImageType(data)) throw new EmojiError("That isn't a PNG, JPEG, GIF, WebP or AVIF image.");
   return data;
 }
 
@@ -137,7 +198,7 @@ export function describeEmojiCreateError(code: unknown): string | null {
 
 export const EMOJI_USAGE = [
   '**Usage:** `!emoji add :name:` with an image. The key you type becomes the emoji\'s name.',
-  '• Attach a PNG/JPEG/GIF/WebP (up to 256 KB): `!emoji add :bluefire:` + image',
+  '• Attach a PNG/JPEG/GIF/WebP/AVIF: `!emoji add :bluefire:` + image (bigger than 256 KB? I shrink it to 128 px)',
   '• Or reply to a message with an image (or a custom emoji): `!emoji add :bluefire:`',
   '• Or pick the emoji itself from the emoji picker (Nitro: from any server) to copy it under that name.',
   'Names: 2–32 letters, numbers or underscores.',
@@ -183,7 +244,12 @@ export type EmojiAddResult = { ok: true; reply: string; emojiId: string; name: s
  * Runs `!emoji add <key>` against a guild. Returns the reply to post. Unexpected errors from
  * `createEmoji` (no known Discord error code) are rethrown for the command's generic handler.
  */
-export async function addEmojiFromRequest(req: EmojiAddRequest, guild: EmojiGuild, fetchImpl: typeof fetch = fetch): Promise<EmojiAddResult> {
+export async function addEmojiFromRequest(
+  req: EmojiAddRequest,
+  guild: EmojiGuild,
+  fetchImpl: typeof fetch = fetch,
+  convert: (data: Buffer) => Promise<ConversionResult> = data => convertForEmoji(data),
+): Promise<EmojiAddResult> {
   const fail = (reply: string): EmojiAddResult => ({ ok: false, reply });
 
   if (req.args[0]?.toLowerCase() !== 'add' || req.args.length !== 2) return fail(EMOJI_USAGE);
@@ -198,7 +264,7 @@ export async function addEmojiFromRequest(req: EmojiAddRequest, guild: EmojiGuil
   let emptyReply = false;
   const attached = req.attachments[0];
   if (attached) {
-    if (!isImage(attached)) return fail("That attachment isn't an image. Attach a PNG, JPEG, GIF or WebP.");
+    if (!isImage(attached)) return fail("That attachment isn't an image. Attach a PNG, JPEG, GIF, WebP or AVIF.");
     source = { url: attached.url, size: attached.size };
   } else {
     const ref = await req.fetchReferenced();
@@ -219,14 +285,41 @@ export async function addEmojiFromRequest(req: EmojiAddRequest, guild: EmojiGuil
     const slots = checkEmojiSlots(existing, source.animated, emojiSlotLimit(guild.premiumTier, guild.features));
     if (slots) return fail(slots);
   }
-  if (source.size !== undefined && source.size > MAX_EMOJI_BYTES) return fail(tooBig(source.size));
+  if (source.size !== undefined && source.size > LIMITS.maxInputBytes) return fail(tooBigToShrink(source.size));
 
+  // One image at a time, end to end: the slot is held from before the download until the
+  // conversion worker has exited, on every path (see LIMITS.maxImageSlots)
+  const release = tryAcquireImageSlot();
+  if (!release) return fail(BUSY_REPLY);
   let image: Buffer;
+  let note = '';
   try {
-    image = await downloadEmojiImage(source.url, fetchImpl);
+    const data = await downloadSourceImage(source.url, fetchImpl);
+    const type = sniffImageType(data)!;
+    if (type === 'png' && isAnimatedPng(data)) return fail(ANIMATED_PNG_REPLY);
+    if (usableAsIs(data, type)) {
+      image = data;
+    } else {
+      const converted = await convert(data);
+      if (!converted.ok) return fail(converted.reply);
+      const c = converted.image;
+      if (c.frames > 1) {
+        const slots = checkEmojiSlots(existing, true, emojiSlotLimit(guild.premiumTier, guild.features));
+        if (slots) return fail(slots);
+      }
+      image = c.data;
+      const extras = [
+        `${c.width}×${c.height}`,
+        ...(c.frames > 1 ? [c.sourceFrames ? `${c.frames} of ${c.sourceFrames} frames` : `${c.frames} frames`] : []),
+        ...(c.colours ? [`${c.colours} colours`] : []),
+      ];
+      note = ` (shrunk from ${kib(data.length)} to ${kib(c.data.length)}: ${extras.join(', ')})`;
+    }
   } catch (error) {
     if (error instanceof EmojiError) return fail(error.message);
     throw error;
+  } finally {
+    release();
   }
 
   let created: { id: string; toString(): string };
@@ -237,5 +330,5 @@ export async function addEmojiFromRequest(req: EmojiAddRequest, guild: EmojiGuil
     if (reason) return fail(reason);
     throw error;
   }
-  return { ok: true, emojiId: created.id, name, reply: `Added ${created} as \`:${name}:\`.` };
+  return { ok: true, emojiId: created.id, name, reply: `Added ${created} as \`:${name}:\`${note}.` };
 }

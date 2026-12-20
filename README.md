@@ -355,7 +355,8 @@ People with Discord's **Create Expressions** permission (and admins) can add a s
 
 - The image must be supplied: attachment → replied-to message → the custom emoji picked as the key, first match wins. Typing a plain name with no image just shows usage; Tusky never searches its other servers for an emoji by name.
 - Names: 2–32 letters, numbers or underscores (`:blue_fire2:` works; `:blue-fire:` doesn't). A name already used here, in any case, is refused, so pick another key.
-- Images: PNG, JPEG, GIF or WebP, up to 256 KB (Discord's limit). Animated GIFs become animated emoji.
+- Images: PNG, JPEG, GIF, WebP or AVIF up to 10 MB. A still PNG, JPEG or GIF within 256 KB (Discord's limit) is used as is. Anything else is shrunk so its longest side is 128 px, keeping its shape and transparency: stills become PNG, animations become an animated GIF (colours, then frames, are reduced only if needed to fit 256 KB, keeping the total running time; the reply says what was reduced).
+- Refused with a reason: animated PNGs (their animation would be lost), SVG, damaged files, very large images (over 24 megapixels, or animations over 400 frames / 16 megapixels in total), and anything that can't be made to fit. Tusky converts one image at a time; a second request meanwhile gets "busy, try again in a minute".
 - Tusky needs **Create Expressions** too. Full emoji slots (static and animated are counted separately, more with boosts) get a plain error.
 - `/emoji` only shows for members with Create Expressions (and admins).
 

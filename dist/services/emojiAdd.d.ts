@@ -6,9 +6,14 @@
  * (`<:bluefire:123>`). Tusky never looks an emoji up by name (that could copy, and reveal,
  * emoji from unrelated servers it's in); with no image it shows usage.
  *
+ * Images: a still PNG, JPEG or GIF already within 256 KB goes to Discord unchanged; anything
+ * else (bigger, WebP, AVIF) is converted by `emojiImage.ts` in a capped worker process.
+ *
  * Discord-free so the whole flow is testable: `messageCreate.ts` `handlePrefixEmoji` checks
  * permissions and adapts the message and guild to `EmojiAddRequest` / `EmojiGuild`.
  */
+import { MAX_EMOJI_BYTES, sniffImageType, type ConversionResult } from './emojiImage.js';
+export { MAX_EMOJI_BYTES, sniffImageType };
 /**
  * Who may add emoji (members, and Tusky itself): Create Expressions, the permission Discord's
  * Create Guild Emoji endpoint requires. Manage Expressions only edits/deletes existing emoji, so
@@ -21,8 +26,6 @@ export declare const EMOJI_ADD_PERMISSION: bigint;
 export declare function canAddEmoji(permissions: {
     has(permission: bigint): boolean;
 } | null | undefined): boolean;
-/** Discord's emoji upload limit (256 KiB). */
-export declare const MAX_EMOJI_BYTES: number;
 export type EmojiKey = {
     kind: 'custom';
     name: string;
@@ -51,15 +54,24 @@ export declare function emojiSlotLimit(premiumTier: number, features?: readonly 
 export declare function checkEmojiSlots(existing: Array<{
     animated: boolean | null;
 }>, animated: boolean, limit: number): string | null;
-export type ImageType = 'png' | 'jpeg' | 'gif' | 'webp';
-/** Image type from the file's first bytes (Discord accepts PNG, JPEG, GIF and WebP emoji). */
-export declare function sniffImageType(data: Uint8Array): ImageType | null;
-/** Null if the bytes can be an emoji, otherwise a user-facing reason. */
-export declare function validateEmojiImage(data: Uint8Array): string | null;
+export declare function isAllowedImageUrl(url: string): boolean;
 export declare class EmojiError extends Error {
 }
-/** Downloads an emoji image. Throws EmojiError with a user-facing message. */
-export declare function downloadEmojiImage(url: string, fetchImpl?: typeof fetch): Promise<Buffer>;
+/**
+ * Content-Length, checked: 'malformed' unless absent or one plain whole number. `encoded` is true
+ * when the body is compressed (Content-Encoding other than identity): the number then counts
+ * encoded bytes, so it's still checked against the cap but never compared with the decoded size.
+ * A number over the cap is returned as-is for the caller to refuse; nothing is allocated here.
+ */
+export declare function declaredLength(headers: Headers): {
+    value: number | null;
+    encoded: boolean;
+} | 'malformed';
+/**
+ * Downloads a source image from Discord, reading at most `maxBytes` (the body is streamed and
+ * the download stops as soon as it goes over). Throws EmojiError with a user-facing message.
+ */
+export declare function downloadSourceImage(url: string, fetchImpl?: typeof fetch, maxBytes?: number): Promise<Buffer>;
 /** User-facing reply for a failed emoji create, by Discord API error code; null = unexpected. */
 export declare function describeEmojiCreateError(code: unknown): string | null;
 export declare const EMOJI_USAGE: string;
@@ -108,5 +120,5 @@ export type EmojiAddResult = {
  * Runs `!emoji add <key>` against a guild. Returns the reply to post. Unexpected errors from
  * `createEmoji` (no known Discord error code) are rethrown for the command's generic handler.
  */
-export declare function addEmojiFromRequest(req: EmojiAddRequest, guild: EmojiGuild, fetchImpl?: typeof fetch): Promise<EmojiAddResult>;
+export declare function addEmojiFromRequest(req: EmojiAddRequest, guild: EmojiGuild, fetchImpl?: typeof fetch, convert?: (data: Buffer) => Promise<ConversionResult>): Promise<EmojiAddResult>;
 //# sourceMappingURL=emojiAdd.d.ts.map

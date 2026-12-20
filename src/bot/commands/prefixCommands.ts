@@ -185,7 +185,7 @@ const emoji: SlashCommand = {
     .setDefaultMemberPermissions(EMOJI_ADD_PERMISSION)
     .addSubcommand(s => s.setName('add').setDescription('Add an image (or copy an emoji) as a new server emoji')
       .addStringOption(o => o.setName('key').setDescription('The new emoji\'s name, e.g. :bluefire:').setRequired(true).setMaxLength(100))
-      .addAttachmentOption(o => o.setName('image').setDescription('PNG, JPEG, GIF or WebP up to 256 KB (or pick a custom emoji as the key to copy it)'))),
+      .addAttachmentOption(o => o.setName('image').setDescription('PNG, JPEG, GIF, WebP or AVIF up to 10 MB, shrunk to fit (or pick a custom emoji as the key)'))),
   execute: i => {
     const image = i.options.getAttachment('image');
     return runPrefixCommand(i, ['emoji', 'add', i.options.getString('key', true).trim()], { attachments: image ? [image] : [] });
