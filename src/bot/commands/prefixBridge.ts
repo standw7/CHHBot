@@ -1,5 +1,6 @@
 import {
   Collection,
+  type Attachment,
   MessageFlags,
   type ChatInputCommandInteraction,
   type InteractionEditReplyOptions,
@@ -18,6 +19,8 @@ export interface BridgeOptions {
   ephemeral?: boolean;
   /** Users picked in a slash option; the prefix handlers read them from `message.mentions`. */
   users?: User[];
+  /** Files from a slash attachment option; the prefix handlers read them from `message.attachments`. */
+  attachments?: Attachment[];
 }
 
 type Payload = string | MessageCreateOptions;
@@ -82,7 +85,7 @@ export async function runPrefixCommand(
     channelId: interaction.channelId,
     client: interaction.client,
     mentions: { users: new Collection((opts.users ?? []).map(u => [u.id, u])) },
-    attachments: new Collection(),
+    attachments: new Collection((opts.attachments ?? []).map(a => [a.id, a])),
     reference: null,
     reply: send,
     fetchReference: () => Promise.reject(new Error('Slash commands have no referenced message')),

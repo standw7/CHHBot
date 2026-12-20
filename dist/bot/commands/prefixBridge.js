@@ -64,7 +64,7 @@ async function runPrefixCommand(interaction, args, opts = {}) {
         channelId: interaction.channelId,
         client: interaction.client,
         mentions: { users: new discord_js_1.Collection((opts.users ?? []).map(u => [u.id, u])) },
-        attachments: new discord_js_1.Collection(),
+        attachments: new discord_js_1.Collection((opts.attachments ?? []).map(a => [a.id, a])),
         reference: null,
         reply: send,
         fetchReference: () => Promise.reject(new Error('Slash commands have no referenced message')),

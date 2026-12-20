@@ -18,6 +18,7 @@ Tusky is a Discord bot built for hockey servers. It posts live goal notification
   - [Media / GIF Commands](#media--gif-commands)
   - [News Feed Commands](#news-feed-commands)
   - [Admin Commands](#admin-commands)
+  - [Adding Server Emoji](#adding-server-emoji)
 - [Features](#features)
   - [Live Goal Cards](#live-goal-cards)
   - [Game Start & Period Notifications](#game-start--period-notifications)
@@ -340,6 +341,23 @@ These require the **Manage Server** permission in Discord.
 | `!gif remove <key> url:<url>` | Remove media from a command by URL |
 | `!gif list <key>` | List the media in a key, numbered (`key:` prefix optional everywhere) |
 | `!gif delete <key>` / `!gif rename <old> to <new>` | Delete or rename a whole key (Manage Server only) |
+
+### Adding Server Emoji
+
+People with Discord's **Create Expressions** permission (and admins) can add a server emoji without opening Server Settings. The key you type is the new emoji's name; colons are optional.
+
+| Command | What it does |
+|---------|-------------|
+| `!emoji add :bluefire:` + attached image | Add the image as `:bluefire:` |
+| `!emoji add :bluefire:` as a reply | Add the replied-to message's image as `:bluefire:` (or, if it has no image, its first custom emoji) |
+| `!emoji add` + a custom emoji picked from the emoji picker | Copy that emoji under its own name (Nitro lets you pick other servers' emoji) |
+| `/emoji add key:bluefire image:<file>` | Slash version (attach the image, or pick a custom emoji as the key) |
+
+- The image must be supplied: attachment → replied-to message → the custom emoji picked as the key, first match wins. Typing a plain name with no image just shows usage; Tusky never searches its other servers for an emoji by name.
+- Names: 2–32 letters, numbers or underscores (`:blue_fire2:` works; `:blue-fire:` doesn't). A name already used here, in any case, is refused, so pick another key.
+- Images: PNG, JPEG, GIF or WebP, up to 256 KB (Discord's limit). Animated GIFs become animated emoji.
+- Tusky needs **Create Expressions** too. Full emoji slots (static and animated are counted separately, more with boosts) get a plain error.
+- `/emoji` only shows for members with Create Expressions (and admins).
 
 ### Gif contributors and the gif log
 

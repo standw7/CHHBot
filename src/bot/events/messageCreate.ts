@@ -46,7 +46,7 @@ export function registerMessageHandler(client: Client): void {
 export const PREFIX_COMMANDS = [
   'tusky', 'help', 'next', 'watch', 'replay', 'stats', 'gif', 'feed', 'sim', 'gameday', 'rewards',
   'follow', 'unfollow', 'following', 'followers', 'toi', 'meter', 'hsc', 'player', 'standings',
-  'schedule', 'hof', 'remind', 'reminders', 'ask', 'role',
+  'schedule', 'hof', 'remind', 'reminders', 'ask', 'role', 'emoji',
 ] as const;
 
 /**
@@ -127,6 +127,9 @@ export async function dispatchPrefixCommand(message: Message, command: string, a
       break;
     case 'reminders':
       await handlePrefixReminders(message);
+      break;
+    case 'emoji':
+      await handlePrefixEmoji(message, args.slice(1));
       break;
     case 'ask': {
       const { handlePrefixAsk } = await import('../../services/ask/admin.js');
@@ -229,6 +232,7 @@ function buildHelpPages(gifKeysText: string): EmbedBuilder[] {
         { name: 'News Feeds', value: '`!feed add <url> [label]` - Add RSS or Twitter feed\n`!feed remove <label>` - Remove a feed\n`!feed list` - List all feeds\n`!feed status` - Check feed health\n`!feed check [label]` - Force-check feeds now\n`!feed reset <label>` - Reset feed tracking', inline: false },
         { name: 'Hall of Fame', value: '`!hof` - Show HOF settings\n`!hof threshold <n>` - Set reaction threshold (1-100)\n`!hof update` - Rebuild all existing HOF posts\nTomato Town: `/config set setting:tomato_channel` and `tomato_threshold` (default 8)', inline: false },
         { name: 'Ask Tusky', value: '`!ask add <trigger> => <response>` - Add a canned answer (`exact:` prefix = whole message only)\n`!ask list` / `!ask remove <id>` - Manage canned answers\n`!ask misses` - Recent questions that went to the LLM or got deflected\n`/config set setting:ask value:off` - Turn Ask Tusky off', inline: false },
+        { name: 'Emoji', value: '`!emoji add :name:` + an attached image (or as a reply to a message with an image or custom emoji) - Add it as a server emoji named `name`\nOr pick a custom emoji as the key to copy it. PNG/JPEG/GIF/WebP up to 256 KB; names are 2-32 letters, numbers or underscores. Needs Create Expressions.', inline: false },
         { name: 'Config', value: '`/config show` - View all settings\n`/config set setting:<name> value:<value>` - Change a setting', inline: false },
         { name: 'Testing', value: '`!sim` - Run game simulation\n`!sim reset` - Reset simulation data', inline: false },
       )
@@ -1073,6 +1077,47 @@ async function handlePrefixHsc(message: Message): Promise<void> {
   } else if (message.channel.isSendable()) {
     await message.channel.send({ embeds: [buildImpactCardEmbed(card)] });
   }
+}
+
+/**
+ * `!emoji add <key>`: add a server emoji named `<key>` from an attached image, the replied-to
+ * message, or the custom emoji picked as the key. The flow lives in `services/emojiAdd.ts`.
+ */
+async function handlePrefixEmoji(message: Message, args: string[]): Promise<void> {
+  const { addEmojiFromRequest, canAddEmoji } = await import('../../services/emojiAdd.js');
+  const guild = message.guild!;
+  const say = (content: string) => message.reply({ content, allowedMentions: { parse: [] } });
+
+  // Create Expressions: what Discord itself asks for to add emoji (see EMOJI_ADD_PERMISSION)
+  if (args[0]?.toLowerCase() === 'add') {
+    if (!canAddEmoji(message.member?.permissions)) {
+      await say('You need the Create Expressions permission to add emoji.');
+      return;
+    }
+    if (!canAddEmoji(guild.members.me?.permissions)) {
+      await say("I don't have permission to add emoji here. Ask an admin to give me Create Expressions.");
+      return;
+    }
+  }
+
+  const toImage = (a: { url: string; size: number; contentType: string | null }) => ({ url: a.url, size: a.size, contentType: a.contentType });
+  const result = await addEmojiFromRequest({
+    args,
+    attachments: [...message.attachments.values()].map(toImage),
+    fetchReferenced: async () => {
+      if (!message.reference?.messageId) return null;
+      const ref = await message.fetchReference().catch(() => null);
+      return ref ? { content: ref.content, attachments: [...ref.attachments.values()].map(toImage) } : null;
+    },
+  }, {
+    premiumTier: guild.premiumTier,
+    features: guild.features,
+    fetchEmojis: async () => [...(await guild.emojis.fetch()).values()],
+    createEmoji: (image, name) => guild.emojis.create({ attachment: image, name, reason: `Added by ${message.author.tag} with !emoji` }),
+  });
+
+  if (result.ok) logger.info({ guildId: guild.id, emojiId: result.emojiId, name: result.name, by: message.author.id }, 'Emoji added');
+  await say(result.reply);
 }
 
 // Admin test command: render the TOI chart for a game in the current channel (ignores hsc_charts_enabled)

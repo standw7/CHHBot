@@ -9,6 +9,7 @@ exports.prefixSlashCommands = void 0;
 const discord_js_1 = require("discord.js");
 const queries_js_1 = require("../../db/queries.js");
 const palRoles_js_1 = require("../../services/palRoles.js");
+const emojiAdd_js_1 = require("../../services/emojiAdd.js");
 const prefixBridge_js_1 = require("./prefixBridge.js");
 const words = (s) => (s ?? '').trim().split(/\s+/).filter(Boolean);
 const ADMIN = discord_js_1.PermissionFlagsBits.ManageGuild;
@@ -142,6 +143,18 @@ const reminders = {
     data: new discord_js_1.SlashCommandBuilder().setName('reminders').setDescription('List your reminders'),
     execute: i => (0, prefixBridge_js_1.runPrefixCommand)(i, ['reminders'], { ephemeral: true }),
 };
+// Hidden from members without Create Expressions (one bit: Discord requires all bits set); the handler checks too
+const emoji = {
+    data: new discord_js_1.SlashCommandBuilder().setName('emoji').setDescription('Add a server emoji')
+        .setDefaultMemberPermissions(emojiAdd_js_1.EMOJI_ADD_PERMISSION)
+        .addSubcommand(s => s.setName('add').setDescription('Add an image (or copy an emoji) as a new server emoji')
+        .addStringOption(o => o.setName('key').setDescription('The new emoji\'s name, e.g. :bluefire:').setRequired(true).setMaxLength(100))
+        .addAttachmentOption(o => o.setName('image').setDescription('PNG, JPEG, GIF or WebP up to 256 KB (or pick a custom emoji as the key to copy it)'))),
+    execute: i => {
+        const image = i.options.getAttachment('image');
+        return (0, prefixBridge_js_1.runPrefixCommand)(i, ['emoji', 'add', i.options.getString('key', true).trim()], { attachments: image ? [image] : [] });
+    },
+};
 // --- Admin (hidden from members without Manage Server; the handlers check too) ---
 /** Admin commands keep their `!` sub-syntax in one free-text option. */
 function adminPassthrough(name, description, argsHelp) {
@@ -171,7 +184,7 @@ const hsc = {
 };
 exports.prefixSlashCommands = [
     help, schedule, player, standings, role,
-    follow, unfollow, following, followers, remind, reminders,
+    follow, unfollow, following, followers, remind, reminders, emoji,
     sim, hsc,
     gameArg('toi', 'Post the time-on-ice chart and lines (admin)'),
     gameArg('meter', 'Post the deserve-to-win meter (admin)'),

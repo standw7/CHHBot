@@ -1,9 +1,11 @@
-import { type ChatInputCommandInteraction, type User } from 'discord.js';
+import { type Attachment, type ChatInputCommandInteraction, type User } from 'discord.js';
 export interface BridgeOptions {
     /** Only the person who ran it sees the replies (personal stuff: follows, reminders, toggles). */
     ephemeral?: boolean;
     /** Users picked in a slash option; the prefix handlers read them from `message.mentions`. */
     users?: User[];
+    /** Files from a slash attachment option; the prefix handlers read them from `message.attachments`. */
+    attachments?: Attachment[];
 }
 /**
  * Run a prefix command for a slash interaction, so `/standings league` and `!standings league`
