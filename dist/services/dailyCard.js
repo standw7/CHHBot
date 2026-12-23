@@ -36,7 +36,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.OFF_DAY_PHRASES = exports.DEFAULT_SEASON_END = exports.DEFAULT_SEASON_START = void 0;
+exports.HOLIDAY_PHRASES = exports.OFF_DAY_PHRASES = exports.DEFAULT_SEASON_END = exports.DEFAULT_SEASON_START = void 0;
 exports.startDailyCardService = startDailyCardService;
 exports.stopDailyCardService = stopDailyCardService;
 exports.selectDailyCard = selectDailyCard;
@@ -217,7 +217,14 @@ exports.OFF_DAY_PHRASES = [
     'Off night. Argue about line combos responsibly.',
     'No hockey. Somewhere, Hayton is working on finishing.',
 ];
+/** Holiday messages that replace the rotating phrase on their date (MM-DD, in the server's time zone). */
+exports.HOLIDAY_PHRASES = {
+    '12-25': '🎄 Merry Christmas from Tusky! No hockey today, so enjoy the day with your people. 🦣',
+};
 function pickOffDayPhrase(todayISO) {
+    const holiday = exports.HOLIDAY_PHRASES[todayISO.slice(5, 10)];
+    if (holiday)
+        return holiday;
     const dayOfYear = luxon_1.DateTime.fromISO(todayISO).ordinal;
     return exports.OFF_DAY_PHRASES[dayOfYear % exports.OFF_DAY_PHRASES.length];
 }

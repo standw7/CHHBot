@@ -203,7 +203,14 @@ export const OFF_DAY_PHRASES: string[] = [
   'No hockey. Somewhere, Hayton is working on finishing.',
 ];
 
+/** Holiday messages that replace the rotating phrase on their date (MM-DD, in the server's time zone). */
+export const HOLIDAY_PHRASES: Record<string, string> = {
+  '12-25': '🎄 Merry Christmas from Tusky! No hockey today, so enjoy the day with your people. 🦣',
+};
+
 export function pickOffDayPhrase(todayISO: string): string {
+  const holiday = HOLIDAY_PHRASES[todayISO.slice(5, 10)];
+  if (holiday) return holiday;
   const dayOfYear = DateTime.fromISO(todayISO).ordinal;
   return OFF_DAY_PHRASES[dayOfYear % OFF_DAY_PHRASES.length];
 }

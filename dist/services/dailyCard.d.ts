@@ -19,6 +19,8 @@ export interface SeasonWindow {
 }
 export declare function selectDailyCard(games: ScheduleGame[], todayISO: string, zone: string, window: SeasonWindow): DailyCardSelection;
 export declare const OFF_DAY_PHRASES: string[];
+/** Holiday messages that replace the rotating phrase on their date (MM-DD, in the server's time zone). */
+export declare const HOLIDAY_PHRASES: Record<string, string>;
 export declare function pickOffDayPhrase(todayISO: string): string;
 export interface SeasonSeriesRecord {
     wins: number;

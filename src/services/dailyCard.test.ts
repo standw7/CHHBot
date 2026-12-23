@@ -120,6 +120,12 @@ describe('pickOffDayPhrase', () => {
     assert.equal(day1, wrapped);
     void start;
   });
+
+  test('wishes everyone a merry Christmas on December 25, every year', () => {
+    for (const date of ['2026-12-25', '2027-12-25']) assert.match(pickOffDayPhrase(date), /Merry Christmas/);
+    assert.doesNotMatch(pickOffDayPhrase('2026-12-24'), /Christmas/);
+    assert.doesNotMatch(pickOffDayPhrase('2026-12-26'), /Christmas/);
+  });
 });
 
 describe('calculateSeasonSeries', () => {
