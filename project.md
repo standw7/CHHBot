@@ -122,7 +122,7 @@ Things that claude code should do while coding this project:
 **Status:** Both features implemented and compiling.
 
 **New features:**
-1. **Social link auto-embed** (`src/bot/events/linkFixer.ts`) -- Automatically detects x.com/twitter.com and instagram.com links posted anywhere in the server and replies with fixed embed versions (fxtwitter.com, ddinstagram.com). Suppresses original embeds. Toggle with `/config set setting:link_fix value:on/off`. Enabled by default.
+1. **Social link auto-embed** (`src/bot/events/linkFixer.ts`) -- Automatically detects x.com/twitter.com and instagram.com links posted anywhere in the server and replies with fixed embed versions (fxtwitter.com, fxinstagram.com). Suppresses original embeds. Toggle with `/config set setting:link_fix value:on/off`. Enabled by default.
 
 2. **RSS feed watcher** (`src/services/feedWatcher.ts`) -- Polls registered RSS feeds every 5 minutes and posts new items as embeds to the configured news channel. Supports any RSS feed URL (Twitter/X via RSS bridges, team news sites, etc).
    - `!feed add <url> <label>` -- Register a feed (admin)

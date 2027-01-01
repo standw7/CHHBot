@@ -24,13 +24,10 @@ exports.SOCIAL_LINK_PATTERNS = [
     },
     {
         // Instagram (all variants) — group 3 = p|reel|reels|tv, group 4 = post id.
-        // Tested in Discord 2026-11-22: vxinstagram reels now 404 (no embed) but its photo posts
-        // embed every image + caption; eeinstagram (InstaFix) embeds reels as video + caption but
-        // photo posts with no image. So reels → eeinstagram, photo posts → vxinstagram.
-        re: /https?:\/\/(www\.)?(instagram\.com|ddinstagram\.com|vxinstagram\.com|eeinstagram\.com|uuinstagram\.com|kkinstagram\.com)\/(p|reel|reels|tv)\/([\w-]+\S*)/gi,
-        toEmbedUrl: (m) => m[3].toLowerCase() === 'p'
-            ? `https://vxinstagram.com/p/${m[4]}`
-            : `https://eeinstagram.com/reel/${m[4]}`,
+        // 2027-01-01: vxinstagram 404s on posts and eeinstagram says "Post not found" for reels;
+        // fxinstagram serves both (photos + caption, reels as video) and honors ?img_index.
+        re: /https?:\/\/(www\.)?(instagram\.com|fxinstagram\.com|ddinstagram\.com|vxinstagram\.com|eeinstagram\.com|uuinstagram\.com|kkinstagram\.com)\/(p|reel|reels|tv)\/([\w-]+\S*)/gi,
+        toEmbedUrl: (m) => `https://fxinstagram.com/${m[3].toLowerCase() === 'p' ? 'p' : 'reel'}/${m[4]}`,
     },
     {
         // TikTok (all variants) — group 3 = path after domain

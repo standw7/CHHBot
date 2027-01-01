@@ -15,7 +15,7 @@ const LINK_REPLACEMENTS: { pattern: RegExp; replace: string | ((url: string) => 
   },
   {
     pattern: /https?:\/\/(www\.)?instagram\.com\/(p|reel|reels|tv)\/([\w-]+\S*)/gi,
-    // Reels and photo posts need different fix domains; see SOCIAL_LINK_PATTERNS in hofLinks.ts
+    // Fix domain is chosen in SOCIAL_LINK_PATTERNS in hofLinks.ts
     replace: rewriteSocialLink,
     label: 'Instagram',
   },
