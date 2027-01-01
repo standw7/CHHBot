@@ -1,7 +1,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  extractPostLinks, rewriteSocialLink, fxTwitterFallback, summarizeMessage, buildFollowupContent,
+  extractPostLinks, rewriteSocialLink, embedFallback,
+  fxTwitterFallback, summarizeMessage, buildFollowupContent,
   sumTomatoCount, tomatoHeader, parseTomatoHeader, NO_TEXT_FALLBACK,
 } from './hofLinks.js';
 
@@ -124,5 +125,24 @@ describe('fxTwitterFallback', () => {
   });
   test('ignores other links', () => {
     assert.equal(fxTwitterFallback('https://vxinstagram.com/p/x'), null);
+  });
+});
+
+describe('embedFallback', () => {
+  const post = 'https://fxinstagram.com/p/abc/?img_index=2';
+  const tweet = 'https://fxtwitter.com/a/status/1';
+  test('instagram photo post with no embed → kkinstagram, query kept', () => {
+    assert.equal(embedFallback(post, []), 'https://kkinstagram.com/p/abc/?img_index=2');
+  });
+  test('instagram text-only error card still falls back; one with media does not', () => {
+    assert.equal(embedFallback(post, [{ url: post, hasMedia: false }]), 'https://kkinstagram.com/p/abc/?img_index=2');
+    assert.equal(embedFallback(post, [{ url: post, hasMedia: true }, { url: post, hasMedia: false }]), null);
+  });
+  test('reels have no backup', () => {
+    assert.equal(embedFallback('https://fxinstagram.com/reel/abc/', []), null);
+  });
+  test('tweets: any embed is enough, otherwise vxtwitter', () => {
+    assert.equal(embedFallback(tweet, [{ url: tweet, hasMedia: false }]), null);
+    assert.equal(embedFallback(tweet, [{ url: 'https://other.com/', hasMedia: true }]), 'https://vxtwitter.com/a/status/1');
   });
 });

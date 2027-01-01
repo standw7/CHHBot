@@ -33,6 +33,28 @@ export function fxTwitterFallback(url: string): string | null {
   return m ? `https://vxtwitter.com/${m[1]}` : null;
 }
 
+/**
+ * Backup for an Instagram photo post that fxinstagram didn't embed: kkinstagram redirects to the
+ * image itself (no caption). Reels return null: kkinstagram times out on them (2027-01-01).
+ */
+export function instagramFallback(url: string): string | null {
+  const m = /^https:\/\/fxinstagram\.com\/(p\/\S+)$/i.exec(url);
+  return m ? `https://kkinstagram.com/${m[1]}` : null;
+}
+
+/**
+ * The backup link to swap in, given the embeds Discord made for the message, or null if the link
+ * embedded fine or has no backup. Instagram embeds must carry media, since a broken fix domain can
+ * still serve a text-only "Post not found" card.
+ */
+export function embedFallback(url: string, embeds: { url: string | null; hasMedia: boolean }[]): string | null {
+  const base = url.split('?')[0];
+  const own = embeds.filter((e) => e.url?.split('?')[0] === base);
+  const twitter = fxTwitterFallback(url);
+  if (twitter) return own.length > 0 ? null : twitter;
+  return own.some((e) => e.hasMedia) ? null : instagramFallback(url);
+}
+
 export const MAX_POST_LINKS = 5;
 const DISCORD_MESSAGE_LIMIT = 2000;
 

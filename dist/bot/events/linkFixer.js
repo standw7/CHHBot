@@ -36,30 +36,28 @@ const LINK_REPLACEMENTS = [
 ];
 const EMBED_CHECK_DELAY_MS = 10_000;
 /**
- * If Discord produced no embed for an fxtwitter link, swap that link to vxtwitter in the reply.
+ * If Discord produced no usable embed for a fixed link, swap it to its backup domain in the reply
+ * (fxtwitter → vxtwitter, fxinstagram photo posts → kkinstagram).
  */
 function scheduleEmbedFallback(reply, urls) {
-    if (!urls.some((u) => (0, hofLinks_js_1.fxTwitterFallback)(u)))
+    if (!urls.some((u) => (0, hofLinks_js_1.embedFallback)(u, [])))
         return;
     setTimeout(async () => {
         try {
             const fresh = await reply.fetch(true);
-            const embedded = new Set(fresh.embeds.map((e) => e.url).filter(Boolean));
+            const embeds = fresh.embeds.map((e) => ({ url: e.url, hasMedia: Boolean(e.image || e.thumbnail || e.video) }));
             let content = fresh.content;
             let changed = false;
             for (const url of urls) {
-                const alt = (0, hofLinks_js_1.fxTwitterFallback)(url);
+                const alt = (0, hofLinks_js_1.embedFallback)(url, embeds);
                 if (!alt)
-                    continue;
-                const base = url.split('?')[0];
-                if ([...embedded].some((e) => e.split('?')[0] === base))
                     continue;
                 content = content.replace(url, alt);
                 changed = true;
             }
             if (changed) {
                 await fresh.edit({ content, allowedMentions: { parse: [], repliedUser: false } });
-                logger.info({ messageId: fresh.id }, 'fxtwitter gave no embed; switched to vxtwitter');
+                logger.info({ messageId: fresh.id }, 'Fixed link gave no embed; switched to backup domain');
             }
         }
         catch (error) {
