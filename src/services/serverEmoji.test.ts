@@ -17,6 +17,7 @@ describe('serverEmoji', () => {
     assert.equal(serverEmoji(guildWith('lamp'), 'lamp', '🚨'), '<:lamp:1>');
     assert.equal(serverEmoji(guildWith(), 'lamp', '🚨'), '🚨');
     assert.equal(serverEmoji(undefined, 'lamp'), '');
+    assert.equal(serverEmoji(guildWith('test_lamp', 'test_lamp2'), 'lamp', '🚨'), '<a:test_lamp2:2>');
   });
 });
 

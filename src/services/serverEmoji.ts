@@ -7,7 +7,9 @@ import type { Guild } from 'discord.js';
 
 function findEmoji(guild: Guild | undefined, name: string) {
   const find = (n: string) => guild?.emojis.cache.find(x => x.name?.toLowerCase() === n && x.available !== false);
-  return find(`${name}2`) ?? find(name);
+  // The test server's copies are named `test_…`: sharing a name with the main server's emojis
+  // makes Discord show them as `tusks~1` to anyone in both servers
+  return find(`${name}2`) ?? find(name) ?? find(`test_${name}2`) ?? find(`test_${name}`);
 }
 
 /** The server's custom emoji `name` (animated version first) as message text, or `fallback`. */
