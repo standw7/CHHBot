@@ -41,10 +41,10 @@ describe('goal card emojis', () => {
     homeTeam: uta, awayTeam: stl, scoringTeamAbbrev: team, scoringTeamLogo: 'https://example.com/a.png', guild, primaryTeam: 'UTA',
   }) as unknown as GoalCardData;
   const g = guildWith('lamp2');
-  test('lamp on both sides for either team; no custom emojis: siren', () => {
+  test('three lamps on both sides for either team; no custom emojis: siren', () => {
     const title = (d: GoalCardData) => buildGoalCard(d, 'off').embed.data.title!;
-    assert.match(title(data('UTA', g)), /^<a:lamp2:1> Mammoth .* Goal <a:lamp2:1>$/);
-    assert.match(title(data('STL', g)), /<a:lamp2:1> Blues .* Goal <a:lamp2:1>/);
+    assert.match(title(data('UTA', g)), /^(<a:lamp2:1>){3} Mammoth .* Goal (<a:lamp2:1>){3}$/);
+    assert.match(title(data('STL', g)), /^(<a:lamp2:1>){3} Blues .* Goal (<a:lamp2:1>){3}$/);
     assert.match(title(data('UTA')), /🚨 Mammoth .* Goal 🚨/);
   });
 });

@@ -66,8 +66,8 @@ function buildGoalCard(data, spoilerMode) {
     const skaterSituation = parseSkaterSituation(landingGoal?.situationCode, isHomeScoringTeam, play.periodDescriptor?.periodType);
     const strengthLabel = skaterSituation ?? (STRENGTH_LABELS[strength] ?? strength);
     const scoringEmoji = getTeamEmoji(scoringTeamAbbrev, guild);
-    const lamp = (0, serverEmoji_js_1.serverEmoji)(guild, 'lamp', '🚨');
-    const title = `${lamp} ${scoringTeamName} ${strengthLabel} Goal ${lamp}`;
+    const lamps = (0, serverEmoji_js_1.serverEmoji)(guild, 'lamp', '🚨').repeat(3);
+    const title = `${lamps} ${scoringTeamName} ${strengthLabel} Goal ${lamps}`;
     // --- Description ---
     let description = '';
     // Milestone banner (never reveals the game score — scorer/count only)

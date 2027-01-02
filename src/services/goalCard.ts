@@ -85,8 +85,8 @@ export function buildGoalCard(data: GoalCardData, spoilerMode: SpoilerMode): { c
   const skaterSituation = parseSkaterSituation(landingGoal?.situationCode, isHomeScoringTeam, play.periodDescriptor?.periodType);
   const strengthLabel = skaterSituation ?? (STRENGTH_LABELS[strength] ?? strength);
   const scoringEmoji = getTeamEmoji(scoringTeamAbbrev, guild);
-  const lamp = serverEmoji(guild, 'lamp', '🚨');
-  const title = `${lamp} ${scoringTeamName} ${strengthLabel} Goal ${lamp}`;
+  const lamps = serverEmoji(guild, 'lamp', '🚨').repeat(3);
+  const title = `${lamps} ${scoringTeamName} ${strengthLabel} Goal ${lamps}`;
 
   // --- Description ---
   let description = '';
