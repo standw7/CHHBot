@@ -32,6 +32,7 @@ export interface FollowDmInput {
     periodNumber: number;
     periodType: string;
     cardUrl?: string;
+    goalEmoji?: string;
 }
 /** DM text for one user and one goal, or null if they follow nobody on it (or it's a shootout goal). */
 export declare function buildFollowDm(input: FollowDmInput): string | null;

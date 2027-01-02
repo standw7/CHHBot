@@ -2,8 +2,9 @@ import { EmbedBuilder, Guild } from 'discord.js';
 import type { BoxscoreResponse } from '../nhl/types.js';
 import { shouldIncludeScoresInEmbed, formatScoreLine, type SpoilerMode } from './spoiler.js';
 import { getTeamEmoji } from './goalCard.js';
+import { serverEmojiUrl } from './serverEmoji.js';
 
-export function buildFinalCard(boxscore: BoxscoreResponse, spoilerMode: SpoilerMode, guild?: Guild): { content?: string; embed: EmbedBuilder } {
+export function buildFinalCard(boxscore: BoxscoreResponse, spoilerMode: SpoilerMode, guild?: Guild, primaryTeam?: string): { content?: string; embed: EmbedBuilder } {
   const { homeTeam, awayTeam } = boxscore;
 
   const embed = new EmbedBuilder()
@@ -25,10 +26,13 @@ export function buildFinalCard(boxscore: BoxscoreResponse, spoilerMode: SpoilerM
     );
   }
 
-  // Home team logo as thumbnail
-  if (homeTeam.logo) {
-    embed.setThumbnail(homeTeam.logo);
-  }
+  // Corner image: "Tusks Up" when we won (only when scores are shown anyway, since it gives the
+  // result away), otherwise the home team logo
+  const us = [homeTeam, awayTeam].find(t => t.abbrev === primaryTeam);
+  const them = us === homeTeam ? awayTeam : homeTeam;
+  const won = !!us && us.score > them.score && shouldIncludeScoresInEmbed(spoilerMode);
+  const thumbnail = (won && serverEmojiUrl(guild, 'tusks')) || homeTeam.logo;
+  if (thumbnail) embed.setThumbnail(thumbnail);
 
   // Spoiler-wrapped score line
   let content: string | undefined;

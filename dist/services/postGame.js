@@ -47,6 +47,7 @@ const discord_js_1 = require("discord.js");
 const pino_1 = __importDefault(require("pino"));
 const nhlClient = __importStar(require("../nhl/client.js"));
 const goalCard_js_1 = require("./goalCard.js");
+const serverEmoji_js_1 = require("./serverEmoji.js");
 const follows_js_1 = require("./follows.js");
 const queries_js_1 = require("../db/queries.js");
 const toiPost_js_1 = require("./toiPost.js");
@@ -109,10 +110,11 @@ function starName(star) {
     return star.name?.default ?? `${star.firstName?.default ?? ''} ${star.lastName?.default ?? ''}`.trim();
 }
 /** e.g. "⭐ C. Keller (UTA): 2G 1A" or "⭐⭐⭐ K. Vejmelka (UTA): .957 SV%, 1.01 GAA". */
-function formatStarLine(star) {
+function formatStarLine(star, guild) {
     const team = star.teamAbbrev ? ` (${star.teamAbbrev})` : '';
     const stats = formatStarStats(star);
-    return `${'⭐'.repeat(star.star)} ${starName(star)}${team}${stats ? `: ${stats}` : ''}`;
+    const emoji = (0, serverEmoji_js_1.playerEmoji)(guild, starName(star));
+    return `${'⭐'.repeat(star.star)} ${emoji ? `${emoji} ` : ''}${starName(star)}${team}${stats ? `: ${stats}` : ''}`;
 }
 /** All three stars are out (the NHL publishes them one at a time, 3rd star first). */
 function threeStarsComplete(stars) {
@@ -124,7 +126,7 @@ function buildThreeStarsCard(stars, awayAbbrev, homeAbbrev, guild) {
     const home = guild ? `${homeAbbrev} ${(0, goalCard_js_1.getTeamEmoji)(homeAbbrev, guild)}` : homeAbbrev;
     const embed = new discord_js_1.EmbedBuilder()
         .setTitle(`⭐ Three Stars · ${away} @ ${home}`)
-        .setDescription(sorted.map(formatStarLine).join('\n'))
+        .setDescription(sorted.map(s => formatStarLine(s, guild)).join('\n'))
         .setColor(CARD_COLOR);
     if (sorted[0]?.headshot)
         embed.setThumbnail(sorted[0].headshot);

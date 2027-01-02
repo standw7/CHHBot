@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { Client, Message, MessageReplyOptions } from 'discord.js';
 import pino from 'pino';
+import { serverEmoji } from '../serverEmoji.js';
 import {
   countAskLlmUsage, countAskWebSearches, getAskNicknames, getAskPresets, listGifKeyCounts, getGuildConfig, isAskReply, logAsk, seedAskNicknamesOnce,
   seedAskPresetsOnce, setAskReplyMessageId,
@@ -137,7 +138,8 @@ async function handleMessage(client: Client, message: Message, options: AskOptio
   const preset = matchPreset(normalized, presetGroups)
     ?? (resolved.text !== normalized ? matchPreset(resolved.text, presetGroups) : null);
   if (preset) {
-    await replyText('preset', fillTemplate(pickRandom(preset.responses).response, vars));
+    const text = fillTemplate(pickRandom(preset.responses).response, vars);
+    await replyText('preset', text.replaceAll('🦣', serverEmoji(guild, 'tusks', '🦣')));
     return;
   }
 

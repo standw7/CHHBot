@@ -2,6 +2,7 @@ import { Client, EmbedBuilder, Guild, Message, TextChannel } from 'discord.js';
 import pino from 'pino';
 import * as nhlClient from '../nhl/client.js';
 import { getTeamEmoji } from './goalCard.js';
+import { playerEmoji } from './serverEmoji.js';
 import { sendFirstStarDms } from './follows.js';
 import { getGuildConfig } from '../db/queries.js';
 import { loadToiChart, postToChannels, toiMessage, linesMessage } from './toiPost.js';
@@ -71,10 +72,11 @@ function starName(star: ThreeStar): string {
 }
 
 /** e.g. "⭐ C. Keller (UTA): 2G 1A" or "⭐⭐⭐ K. Vejmelka (UTA): .957 SV%, 1.01 GAA". */
-export function formatStarLine(star: ThreeStar): string {
+export function formatStarLine(star: ThreeStar, guild?: Guild): string {
   const team = star.teamAbbrev ? ` (${star.teamAbbrev})` : '';
   const stats = formatStarStats(star);
-  return `${'⭐'.repeat(star.star)} ${starName(star)}${team}${stats ? `: ${stats}` : ''}`;
+  const emoji = playerEmoji(guild, starName(star));
+  return `${'⭐'.repeat(star.star)} ${emoji ? `${emoji} ` : ''}${starName(star)}${team}${stats ? `: ${stats}` : ''}`;
 }
 
 /** All three stars are out (the NHL publishes them one at a time, 3rd star first). */
@@ -88,7 +90,7 @@ export function buildThreeStarsCard(stars: ThreeStar[], awayAbbrev: string, home
   const home = guild ? `${homeAbbrev} ${getTeamEmoji(homeAbbrev, guild)}` : homeAbbrev;
   const embed = new EmbedBuilder()
     .setTitle(`⭐ Three Stars · ${away} @ ${home}`)
-    .setDescription(sorted.map(formatStarLine).join('\n'))
+    .setDescription(sorted.map(s => formatStarLine(s, guild)).join('\n'))
     .setColor(CARD_COLOR);
   if (sorted[0]?.headshot) embed.setThumbnail(sorted[0].headshot);
   return embed;

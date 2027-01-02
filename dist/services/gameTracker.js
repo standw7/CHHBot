@@ -54,6 +54,7 @@ const leaders_js_1 = require("./leaders.js");
 const rewardsReminder_js_1 = require("./rewardsReminder.js");
 const postGame_js_1 = require("./postGame.js");
 const follows_js_1 = require("./follows.js");
+const serverEmoji_js_1 = require("./serverEmoji.js");
 const spoiler_js_1 = require("./spoiler.js");
 const standings_js_1 = require("./standings.js");
 const logger = (0, pino_1.default)({ name: 'game-tracker' });
@@ -443,6 +444,7 @@ async function handleLive(client, ctx) {
                         periodNumber: goal.periodDescriptor?.number ?? 1,
                         periodType,
                         cardUrl: message.url,
+                        goalEmoji: (0, serverEmoji_js_1.serverEmoji)(guild, 'lamp', '🚨'),
                     });
                 }
             }
@@ -631,7 +633,7 @@ async function handleFinal(client, ctx) {
                 return;
             }
             const guild = client.guilds.cache.get(ctx.guildId);
-            const { content, embed } = (0, finalCard_js_1.buildFinalCard)(boxscore, spoilerMode, guild);
+            const { content, embed } = (0, finalCard_js_1.buildFinalCard)(boxscore, spoilerMode, guild, ctx.teamCode);
             const finalMessage = await channel.send({
                 content: content ?? undefined,
                 embeds: [embed],
@@ -725,7 +727,7 @@ async function postGameStartNotification(client, ctx, homeTeam, awayTeam) {
             .setDescription(description)
             .setColor(0x006847);
         await channel.send({
-            content: pingContent || undefined,
+            content: (0, serverEmoji_js_1.gameStartContent)(pingContent, guild),
             embeds: [embed],
         });
         logger.info({ guildId: ctx.guildId, gameId }, 'Game start notification posted');
@@ -822,7 +824,7 @@ async function postPeriodStartNotification(client, ctx, period, plays) {
         }
         const { EmbedBuilder } = await import('discord.js');
         const embed = new EmbedBuilder()
-            .setTitle(`${periodName} is starting!`)
+            .setTitle((0, serverEmoji_js_1.periodStartTitle)(periodName, client.guilds.cache.get(ctx.guildId)))
             .setColor(0x006847);
         // No ping for period notifications
         await channel.send({ embeds: [embed] });

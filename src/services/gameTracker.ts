@@ -16,6 +16,7 @@ import type { LeaderSnapshot, LeaderCategory } from './leaders.js';
 import { maybeSendRewardsReminder } from './rewardsReminder.js';
 import { startPostGameFollowUp } from './postGame.js';
 import { sendFollowDms } from './follows.js';
+import { gameStartContent, periodStartTitle, serverEmoji } from './serverEmoji.js';
 import { shouldIncludeScoresInEmbed } from './spoiler.js';
 import { standingsForSeason } from './standings.js';
 import type { SpoilerMode } from './spoiler.js';
@@ -488,6 +489,7 @@ async function handleLive(client: Client, ctx: TrackerContext): Promise<void> {
             periodNumber: goal.periodDescriptor?.number ?? 1,
             periodType,
             cardUrl: message.url,
+            goalEmoji: serverEmoji(guild, 'lamp', '🚨'),
           });
         }
       } catch (error) {
@@ -695,7 +697,7 @@ async function handleFinal(client: Client, ctx: TrackerContext): Promise<void> {
       }
 
       const guild = client.guilds.cache.get(ctx.guildId);
-      const { content, embed } = buildFinalCard(boxscore, spoilerMode, guild);
+      const { content, embed } = buildFinalCard(boxscore, spoilerMode, guild, ctx.teamCode);
       const finalMessage = await (channel as TextChannel).send({
         content: content ?? undefined,
         embeds: [embed],
@@ -807,7 +809,7 @@ async function postGameStartNotification(
       .setColor(0x006847);
 
     await (channel as TextChannel).send({
-      content: pingContent || undefined,
+      content: gameStartContent(pingContent, guild),
       embeds: [embed],
     });
 
@@ -907,7 +909,7 @@ async function postPeriodStartNotification(
 
     const { EmbedBuilder } = await import('discord.js');
     const embed = new EmbedBuilder()
-      .setTitle(`${periodName} is starting!`)
+      .setTitle(periodStartTitle(periodName, client.guilds.cache.get(ctx.guildId)))
       .setColor(0x006847);
 
     // No ping for period notifications

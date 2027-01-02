@@ -80,6 +80,7 @@ export interface FollowDmInput {
   periodNumber: number;
   periodType: string;
   cardUrl?: string;
+  goalEmoji?: string; // custom lamp emoji; 🚨 if not given
 }
 
 /** DM text for one user and one goal, or null if they follow nobody on it (or it's a shootout goal). */
@@ -89,9 +90,12 @@ export function buildFollowDm(input: FollowDmInput): string | null {
 
   const lines: string[] = [];
   const scorer = goal.lastName.default;
-  if (followed.has(goal.playerId)) lines.push(`🚨 **${scorer}** scored!`);
+  if (followed.has(goal.playerId)) {
+    const lamp = input.goalEmoji ?? '🚨';
+    lines.push(`${lamp} **${scorer}** scored! ${lamp}`);
+  }
   for (const a of goal.assists) {
-    if (followed.has(a.playerId)) lines.push(`🍎 **${a.lastName.default}** assisted on ${scorer}'s goal`);
+    if (followed.has(a.playerId)) lines.push(`🍎 **${a.lastName.default}** assisted on ${scorer}'s goal 🍎`);
   }
   if (lines.length === 0) return null;
 

@@ -9,6 +9,7 @@ exports.mentionsBotDirectly = mentionsBotDirectly;
 exports.stripBotMention = stripBotMention;
 const sdk_1 = __importDefault(require("@anthropic-ai/sdk"));
 const pino_1 = __importDefault(require("pino"));
+const serverEmoji_js_1 = require("../serverEmoji.js");
 const queries_js_1 = require("../../db/queries.js");
 const data_js_1 = require("./data.js");
 const guards_js_1 = require("./guards.js");
@@ -123,7 +124,8 @@ async function handleMessage(client, message, options) {
     const preset = (0, presets_js_1.matchPreset)(normalized, presetGroups)
         ?? (resolved.text !== normalized ? (0, presets_js_1.matchPreset)(resolved.text, presetGroups) : null);
     if (preset) {
-        await replyText('preset', (0, presets_js_1.fillTemplate)((0, presets_js_1.pickRandom)(preset.responses).response, vars));
+        const text = (0, presets_js_1.fillTemplate)((0, presets_js_1.pickRandom)(preset.responses).response, vars);
+        await replyText('preset', text.replaceAll('🦣', (0, serverEmoji_js_1.serverEmoji)(guild, 'tusks', '🦣')));
         return;
     }
     // Tier 2: live data

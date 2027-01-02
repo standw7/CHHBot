@@ -1,6 +1,7 @@
 import { EmbedBuilder, Guild } from 'discord.js';
 import type { PlayByPlayResponse, PbpTeam } from '../nhl/types.js';
 import { getTeamEmoji } from './goalCard.js';
+import { serverEmoji } from './serverEmoji.js';
 import type { SpoilerMode } from './spoiler.js';
 
 // A shootout gets a fresh card after every attempt (showing the whole shootout so far),
@@ -141,7 +142,8 @@ export function buildShootoutCard(
     const homeGoals = goalsFor(state, home.abbrev);
     const winner = awayGoals > homeGoals ? away : home;
     const winnerName = winner.commonName?.default ?? winner.name?.default ?? winner.abbrev;
-    const result = `🏆 ${getTeamEmoji(winner.abbrev, guild)} **${winnerName}** win the shootout ${Math.max(awayGoals, homeGoals)}–${Math.min(awayGoals, homeGoals)}`;
+    const winEmoji = winner.abbrev === primaryTeam ? serverEmoji(guild, 'tusks', '🏆') : '🏆';
+    const result = `${winEmoji} ${getTeamEmoji(winner.abbrev, guild)} **${winnerName}** win the shootout ${Math.max(awayGoals, homeGoals)}–${Math.min(awayGoals, homeGoals)}`;
     lines.push('', spoilerMode === 'off' ? result : `||${result}||`);
     if (primaryTeam && spoilerMode === 'off') {
       color = winner.abbrev === primaryTeam ? 0xFFD700 : 0x8B0000;

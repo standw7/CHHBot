@@ -12,6 +12,7 @@ const goalCard_js_1 = require("./goalCard.js");
 const discord_js_1 = require("discord.js");
 const goalCard_js_2 = require("./goalCard.js");
 const finalCard_js_1 = require("./finalCard.js");
+const serverEmoji_js_1 = require("./serverEmoji.js");
 const milestones_js_1 = require("./milestones.js");
 const logger = (0, pino_1.default)({ name: 'simulator' });
 // Fake game data for simulation
@@ -36,8 +37,6 @@ const fakeAwayTeam = {
 // multiple sim goals (needed for milestone detection, which counts goals by playerId).
 const SIM_PLAYER_IDS = {
     'Clayton Keller': 8478873,
-    'Nick Schmaltz': 8477951,
-    'Logan Cooley': 8484153,
     'Barrett Hayton': 8481557,
     'Mikhail Sergachev': 8479410,
 };
@@ -64,10 +63,10 @@ const simGoals = [
     },
     {
         eventId: 1002,
-        scorerName: 'Nick Schmaltz',
-        scorerFirst: 'Nick',
-        scorerLast: 'Schmaltz',
-        scorerNumber: 8,
+        scorerName: 'Dylan Guenther',
+        scorerFirst: 'Dylan',
+        scorerLast: 'Guenther',
+        scorerNumber: 11,
         goalsToDate: 15,
         shotType: 'snap',
         strength: 'pp',
@@ -80,11 +79,11 @@ const simGoals = [
     },
     {
         eventId: 1003,
-        scorerName: 'Logan Cooley',
-        scorerFirst: 'Logan',
-        scorerLast: 'Cooley',
-        scorerNumber: 92,
-        goalsToDate: 19,
+        scorerName: "Liam O'Brien",
+        scorerFirst: 'Liam',
+        scorerLast: "O'Brien",
+        scorerNumber: 38,
+        goalsToDate: 4,
         shotType: 'wrist',
         strength: 'ev',
         situationCode: '1551',
@@ -214,7 +213,7 @@ async function runSimulation(client, guildId) {
             .setDescription(description)
             .setColor(0x006847);
         await textChannel.send({
-            content: pingContent || undefined,
+            content: (0, serverEmoji_js_1.gameStartContent)(pingContent, guild),
             embeds: [startEmbed],
         });
     }
@@ -231,7 +230,7 @@ async function runSimulation(client, guildId) {
         if (goal.period > lastPeriod) {
             const periodName = goal.periodType === 'OT' ? 'Overtime' : `Period ${goal.period}`;
             const periodEmbed = new discord_js_1.EmbedBuilder()
-                .setTitle(`${periodName} is starting!`)
+                .setTitle((0, serverEmoji_js_1.periodStartTitle)(periodName, guild))
                 .setColor(0x006847);
             await textChannel.send({ embeds: [periodEmbed] });
             lastPeriod = goal.period;
@@ -287,7 +286,7 @@ async function runSimulation(client, guildId) {
             homeTeam: { id: 59, abbrev: 'UTA', logo: fakeHomeTeam.logo, score: 5, sog: 34 },
             awayTeam: { id: 53, abbrev: 'ARI', logo: fakeAwayTeam.logo, score: 1, sog: 25 },
         };
-        const { content, embed } = (0, finalCard_js_1.buildFinalCard)(fakeBoxscore, spoilerMode, guild);
+        const { content, embed } = (0, finalCard_js_1.buildFinalCard)(fakeBoxscore, spoilerMode, guild, 'UTA');
         await textChannel.send({ content: content ?? undefined, embeds: [embed] });
         logger.info({ guildId }, 'Simulated final summary posted');
         const { buildThreeStarsCard } = await import('./postGame.js');
@@ -297,6 +296,26 @@ async function runSimulation(client, guildId) {
             { star: 3, name: { default: 'K. Vejmelka' }, teamAbbrev: 'UTA', position: 'G', savePctg: 0.96, goalsAgainstAverage: 1.0 },
         ];
         await textChannel.send({ embeds: [buildThreeStarsCard(fakeStars, 'ARI', 'UTA', guild)] });
+        // Posts that don't belong to this fake game, so their look (emojis) can be checked too
+        const { buildPreGameCard } = await import('./dailyCard.js');
+        const { buildShootoutCard } = await import('./shootoutCard.js');
+        const fakeGame = {
+            id: FAKE_GAME_ID, season: 20262027, gameType: 2, gameDate: '2027-01-01',
+            venue: { default: 'Delta Center' }, startTimeUTC: new Date().toISOString(), gameState: 'FUT',
+            homeTeam: fakeHomeTeam, awayTeam: fakeAwayTeam,
+        };
+        const attempt = (eventId, teamAbbrev, shooter, result) => ({ eventId, teamAbbrev, shooter, result });
+        const shootout = {
+            away: fakeAwayTeam, home: fakeHomeTeam, complete: true,
+            attempts: [
+                attempt(1, 'ARI', 'Doan', 'save'), attempt(2, 'UTA', 'Keller', 'goal'),
+                attempt(3, 'ARI', 'Roenick', 'save'), attempt(4, 'UTA', 'Guenther', 'goal'),
+            ],
+        };
+        await textChannel.send({
+            content: `**[SIMULATION]** Other posts: game day card, shootout win, check-in reminder (no ping)\n${(0, serverEmoji_js_1.serverEmoji)(guild, 'mammoth', '🦣')} Daily reminder: don't forget to check in today to earn your points!`,
+            embeds: [buildPreGameCard(fakeGame, [], 'UTA', null, guild), buildShootoutCard(shootout, spoilerMode, 'UTA', guild)],
+        });
     }
     await textChannel.send('**[SIMULATION] Complete!** All game-day features tested.');
 }

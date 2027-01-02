@@ -5,6 +5,7 @@ exports.getTeamEmoji = getTeamEmoji;
 exports.buildGoalCard = buildGoalCard;
 const discord_js_1 = require("discord.js");
 const spoiler_js_1 = require("./spoiler.js");
+const serverEmoji_js_1 = require("./serverEmoji.js");
 // Find the highlight-clip sharing URL (nhl.com) for a specific goal in a landing
 // response. Only highlightClipSharingUrl is trustworthy for public sharing — see
 // the comment in src/bot/commands/replay.ts for why pptReplayUrl/playbackUrl aren't used.
@@ -48,15 +49,6 @@ function getTeamEmoji(abbrev, guild) {
     }
     return abbrev;
 }
-function getGoalEmoji(scoringTeamAbbrev, primaryTeam, guild) {
-    // Use :mammothgoal: for primary team goals, red siren for opponent goals
-    if (primaryTeam && scoringTeamAbbrev === primaryTeam && guild) {
-        const mammothGoal = guild.emojis.cache.find(e => e.name?.toLowerCase() === 'mammothgoal');
-        if (mammothGoal)
-            return `<:${mammothGoal.name}:${mammothGoal.id}>`;
-    }
-    return '🚨';
-}
 function buildGoalCard(data, spoilerMode) {
     const { landingGoal, play, homeTeam, awayTeam, scoringTeamAbbrev, scoringTeamLogo, guild, primaryTeam, milestones, replayUrl, leaderAlerts } = data;
     // Scorer info
@@ -74,8 +66,8 @@ function buildGoalCard(data, spoilerMode) {
     const skaterSituation = parseSkaterSituation(landingGoal?.situationCode, isHomeScoringTeam, play.periodDescriptor?.periodType);
     const strengthLabel = skaterSituation ?? (STRENGTH_LABELS[strength] ?? strength);
     const scoringEmoji = getTeamEmoji(scoringTeamAbbrev, guild);
-    const goalEmoji = getGoalEmoji(scoringTeamAbbrev, primaryTeam, guild);
-    const title = `${scoringEmoji} ${goalEmoji} ${scoringTeamName} ${strengthLabel} Goal ${goalEmoji} ${scoringEmoji}`;
+    const lamp = (0, serverEmoji_js_1.serverEmoji)(guild, 'lamp', '🚨');
+    const title = `${lamp} ${scoringTeamName} ${strengthLabel} Goal ${lamp}`;
     // --- Description ---
     let description = '';
     // Milestone banner (never reveals the game score — scorer/count only)
@@ -86,7 +78,8 @@ function buildGoalCard(data, spoilerMode) {
     }
     // Scorer line: #10 Matty Beniers (13) wrist assists: #19 Jared McCann (12), #62 Brandon Montour (14)
     const numberPrefix = scorerNumber ? `#${scorerNumber} ` : '';
-    description += `${numberPrefix}${scorerName} (${goalCount})`;
+    const scorerEmoji = scoringTeamAbbrev === primaryTeam ? (0, serverEmoji_js_1.playerEmoji)(guild, scorerName) : '';
+    description += `${scorerEmoji ? `${scorerEmoji} ` : ''}${numberPrefix}${scorerName} (${goalCount})`;
     if (shotType)
         description += ` ${shotType}`;
     if (landingGoal?.assists && landingGoal.assists.length > 0) {

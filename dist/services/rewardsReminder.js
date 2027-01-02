@@ -47,6 +47,7 @@ exports.dailyCheckInStatus = dailyCheckInStatus;
 exports.startDailyCheckInService = startDailyCheckInService;
 exports.stopDailyCheckInService = stopDailyCheckInService;
 const discord_js_1 = require("discord.js");
+const serverEmoji_js_1 = require("./serverEmoji.js");
 const pino_1 = __importDefault(require("pino"));
 const luxon_1 = require("luxon");
 const nhlClient = __importStar(require("../nhl/client.js"));
@@ -175,8 +176,8 @@ async function maybeSendRewardsReminder(client, guildId, gameId, scheduledStart)
     // Claim the mark before any async work so a slow send can't cause a double ping
     (0, queries_js_1.saveRewardsSchedule)(guildId, gameId, { ...schedule, lastSlot: slot });
     const text = slot === 0
-        ? "🦣 It's game time! Check in now to earn your points, and get your pregame picks in before puck drop."
-        : "🦣 Reminder: check in if you haven't yet to earn your points!";
+        ? "It's game time! Check in now to earn your points, and get your pregame picks in before puck drop."
+        : "Reminder: check in if you haven't yet to earn your points!";
     try {
         const role = await resolveRewardsRole(guild, false);
         if (!role)
@@ -186,7 +187,7 @@ async function maybeSendRewardsReminder(client, guildId, gameId, scheduledStart)
             logger.error({ guildId }, 'Rewards channel is not a text channel');
             return;
         }
-        await channel.send(`<@&${role.id}> ${text}`);
+        await channel.send(`<@&${role.id}> ${(0, serverEmoji_js_1.serverEmoji)(guild, 'mammoth', '🦣')} ${text}`);
         logger.info({ guildId, gameId, slot }, 'Rewards reminder posted');
     }
     catch (error) {
@@ -256,7 +257,7 @@ async function processDailyCheckIn(guild) {
         logger.error({ guildId: guild.id }, 'Rewards channel is not a text channel');
         return;
     }
-    await channel.send(`<@&${role.id}> 🦣 Daily reminder: don't forget to check in today to earn your points!`);
+    await channel.send(`<@&${role.id}> ${(0, serverEmoji_js_1.serverEmoji)(guild, 'mammoth', '🦣')} Daily reminder: don't forget to check in today to earn your points!`);
     logger.info({ guildId: guild.id, date: todayISO }, 'Daily check-in reminder posted');
 }
 //# sourceMappingURL=rewardsReminder.js.map

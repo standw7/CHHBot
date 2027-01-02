@@ -103,11 +103,13 @@ function buildFollowDm(input) {
         return null;
     const lines = [];
     const scorer = goal.lastName.default;
-    if (followed.has(goal.playerId))
-        lines.push(`🚨 **${scorer}** scored!`);
+    if (followed.has(goal.playerId)) {
+        const lamp = input.goalEmoji ?? '🚨';
+        lines.push(`${lamp} **${scorer}** scored! ${lamp}`);
+    }
     for (const a of goal.assists) {
         if (followed.has(a.playerId))
-            lines.push(`🍎 **${a.lastName.default}** assisted on ${scorer}'s goal`);
+            lines.push(`🍎 **${a.lastName.default}** assisted on ${scorer}'s goal 🍎`);
     }
     if (lines.length === 0)
         return null;

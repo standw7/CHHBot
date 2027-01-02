@@ -83,21 +83,21 @@ describe('buildFollowDm', () => {
   test('followed scorer', () => {
     assert.equal(
       buildFollowDm({ ...base, goal: goal({}), followed: new Set([1]) }),
-      '🚨 **Keller** scored!\nUTA 2-1 VGK · 2nd 7:26 · [Goal card](https://discord.com/channels/1/2/3)'
+      '🚨 **Keller** scored! 🚨\nUTA 2-1 VGK · 2nd 7:26 · [Goal card](https://discord.com/channels/1/2/3)'
     );
   });
 
   test('followed assister', () => {
     assert.equal(
       buildFollowDm({ ...base, goal: goal({}), followed: new Set([2]) }),
-      "🍎 **Cooley** assisted on Keller's goal\nUTA 2-1 VGK · 2nd 7:26 · [Goal card](https://discord.com/channels/1/2/3)"
+      "🍎 **Cooley** assisted on Keller's goal 🍎\nUTA 2-1 VGK · 2nd 7:26 · [Goal card](https://discord.com/channels/1/2/3)"
     );
   });
 
   test('scorer and assister followed → one DM with both', () => {
     assert.equal(
       buildFollowDm({ ...base, goal: goal({}), followed: new Set([1, 4]) }),
-      "🚨 **Keller** scored!\n🍎 **Sergachev** assisted on Keller's goal\nUTA 2-1 VGK · 2nd 7:26 · [Goal card](https://discord.com/channels/1/2/3)"
+      "🚨 **Keller** scored! 🚨\n🍎 **Sergachev** assisted on Keller's goal 🍎\nUTA 2-1 VGK · 2nd 7:26 · [Goal card](https://discord.com/channels/1/2/3)"
     );
   });
 
@@ -112,7 +112,7 @@ describe('buildFollowDm', () => {
   test('home game score order, overtime label, no card link', () => {
     assert.equal(
       buildFollowDm({ ...base, homeAbbrev: 'UTA', awayAbbrev: 'EDM', periodNumber: 4, periodType: 'OT', cardUrl: undefined, goal: goal({ homeScore: 3, awayScore: 2, timeInPeriod: '01:05' }), followed: new Set([1]) }),
-      '🚨 **Keller** scored!\nUTA 3-2 EDM · OT 1:05'
+      '🚨 **Keller** scored! 🚨\nUTA 3-2 EDM · OT 1:05'
     );
   });
 });

@@ -133,7 +133,7 @@ async function lookupLastGame(teamCode, spoilerMode, guild) {
     const boxscore = await nhlClient.getBoxscore(game.id);
     if (!boxscore)
         return { kind: 'unavailable' };
-    const { content, embed } = (0, finalCard_js_1.buildFinalCard)(boxscore, spoilerMode, guild);
+    const { content, embed } = (0, finalCard_js_1.buildFinalCard)(boxscore, spoilerMode, guild, teamCode);
     embed.setURL((0, endpoints_js_1.gamecenterWebUrl)(game.id));
     return { kind: 'ok', content, embed, game };
 }

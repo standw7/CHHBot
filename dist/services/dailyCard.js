@@ -50,6 +50,7 @@ const pino_1 = __importDefault(require("pino"));
 const nhlClient = __importStar(require("../nhl/client.js"));
 const queries_js_1 = require("../db/queries.js");
 const goalCard_js_1 = require("./goalCard.js");
+const serverEmoji_js_1 = require("./serverEmoji.js");
 const milestoneWatch_js_1 = require("./milestoneWatch.js");
 const injuries_js_1 = require("./injuries.js");
 const standings_js_1 = require("./standings.js");
@@ -315,7 +316,7 @@ function buildPreGameCard(game, seasonGames, primaryTeam, standings, guild, mile
         lines.push('', '🎯 **Milestone watch**', ...milestoneLines);
     }
     const embed = new discord_js_1.EmbedBuilder()
-        .setTitle('Game day!')
+        .setTitle(`${(0, serverEmoji_js_1.serverEmoji)(guild, 'mammoth')} Game day!`.trim())
         .setDescription(lines.join('\n'))
         .setColor(CARD_COLOR);
     const thumbnail = isHome ? game.homeTeam.logo : isAway ? game.awayTeam.logo : undefined;

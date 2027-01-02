@@ -6,6 +6,7 @@ exports.goalsFor = goalsFor;
 exports.buildShootoutCard = buildShootoutCard;
 const discord_js_1 = require("discord.js");
 const goalCard_js_1 = require("./goalCard.js");
+const serverEmoji_js_1 = require("./serverEmoji.js");
 const ATTEMPT_TYPES = {
     'goal': 'goal',
     'shot-on-goal': 'save',
@@ -109,7 +110,8 @@ function buildShootoutCard(state, spoilerMode, primaryTeam, guild) {
         const homeGoals = goalsFor(state, home.abbrev);
         const winner = awayGoals > homeGoals ? away : home;
         const winnerName = winner.commonName?.default ?? winner.name?.default ?? winner.abbrev;
-        const result = `🏆 ${(0, goalCard_js_1.getTeamEmoji)(winner.abbrev, guild)} **${winnerName}** win the shootout ${Math.max(awayGoals, homeGoals)}–${Math.min(awayGoals, homeGoals)}`;
+        const winEmoji = winner.abbrev === primaryTeam ? (0, serverEmoji_js_1.serverEmoji)(guild, 'tusks', '🏆') : '🏆';
+        const result = `${winEmoji} ${(0, goalCard_js_1.getTeamEmoji)(winner.abbrev, guild)} **${winnerName}** win the shootout ${Math.max(awayGoals, homeGoals)}–${Math.min(awayGoals, homeGoals)}`;
         lines.push('', spoilerMode === 'off' ? result : `||${result}||`);
         if (primaryTeam && spoilerMode === 'off') {
             color = winner.abbrev === primaryTeam ? 0xFFD700 : 0x8B0000;

@@ -8,7 +8,7 @@ export declare function formatStandingsLine(before: TeamStanding[] | null, after
 /** e.g. "2G 1A" for skaters, ".957 SV%, 1.01 GAA" for goalies. */
 export declare function formatStarStats(star: ThreeStar): string;
 /** e.g. "⭐ C. Keller (UTA): 2G 1A" or "⭐⭐⭐ K. Vejmelka (UTA): .957 SV%, 1.01 GAA". */
-export declare function formatStarLine(star: ThreeStar): string;
+export declare function formatStarLine(star: ThreeStar, guild?: Guild): string;
 /** All three stars are out (the NHL publishes them one at a time, 3rd star first). */
 export declare function threeStarsComplete(stars: ThreeStar[]): boolean;
 export declare function buildThreeStarsCard(stars: ThreeStar[], awayAbbrev: string, homeAbbrev: string, guild?: Guild): EmbedBuilder;

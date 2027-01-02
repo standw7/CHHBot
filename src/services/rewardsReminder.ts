@@ -1,4 +1,5 @@
 import { ChannelType, Client, Guild, PermissionFlagsBits, Role, TextChannel } from 'discord.js';
+import { serverEmoji } from './serverEmoji.js';
 import pino from 'pino';
 import { DateTime } from 'luxon';
 import * as nhlClient from '../nhl/client.js';
@@ -154,8 +155,8 @@ export async function maybeSendRewardsReminder(
   saveRewardsSchedule(guildId, gameId, { ...schedule, lastSlot: slot });
 
   const text = slot === 0
-    ? "🦣 It's game time! Check in now to earn your points, and get your pregame picks in before puck drop."
-    : "🦣 Reminder: check in if you haven't yet to earn your points!";
+    ? "It's game time! Check in now to earn your points, and get your pregame picks in before puck drop."
+    : "Reminder: check in if you haven't yet to earn your points!";
 
   try {
     const role = await resolveRewardsRole(guild, false);
@@ -165,7 +166,7 @@ export async function maybeSendRewardsReminder(
       logger.error({ guildId }, 'Rewards channel is not a text channel');
       return;
     }
-    await channel.send(`<@&${role.id}> ${text}`);
+    await channel.send(`<@&${role.id}> ${serverEmoji(guild, 'mammoth', '🦣')} ${text}`);
     logger.info({ guildId, gameId, slot }, 'Rewards reminder posted');
   } catch (error) {
     logger.error({ error, guildId, gameId }, 'Failed to post rewards reminder');
@@ -242,6 +243,6 @@ async function processDailyCheckIn(guild: Guild): Promise<void> {
     logger.error({ guildId: guild.id }, 'Rewards channel is not a text channel');
     return;
   }
-  await channel.send(`<@&${role.id}> 🦣 Daily reminder: don't forget to check in today to earn your points!`);
+  await channel.send(`<@&${role.id}> ${serverEmoji(guild, 'mammoth', '🦣')} Daily reminder: don't forget to check in today to earn your points!`);
   logger.info({ guildId: guild.id, date: todayISO }, 'Daily check-in reminder posted');
 }

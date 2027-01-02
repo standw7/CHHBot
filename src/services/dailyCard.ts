@@ -4,6 +4,7 @@ import pino from 'pino';
 import * as nhlClient from '../nhl/client.js';
 import { getGuildConfig, hasDailyCardBeenPosted, markDailyCardPosted } from '../db/queries.js';
 import { getTeamEmoji } from './goalCard.js';
+import { serverEmoji } from './serverEmoji.js';
 import { excludeInjured, findUpcomingMilestones, loadWatchPlayers } from './milestoneWatch.js';
 import { formatInjuryLines, loadTeamInjuries } from './injuries.js';
 import type { InjuryEntry } from './injuries.js';
@@ -327,7 +328,7 @@ export function buildPreGameCard(
   }
 
   const embed = new EmbedBuilder()
-    .setTitle('Game day!')
+    .setTitle(`${serverEmoji(guild, 'mammoth')} Game day!`.trim())
     .setDescription(lines.join('\n'))
     .setColor(CARD_COLOR);
 
